@@ -6,12 +6,12 @@ import { ExerciseCard } from "@/components/exercise/exercise-card";
 import { SearchField } from "@/components/ui/fields";
 import { PlusIcon, SearchIcon } from "@/components/ui/icons";
 import { SectionLabel } from "@/components/ui/primitives";
-import { CenteredNote } from "@/components/ui/states";
+import { CenteredNote, LoadError } from "@/components/ui/states";
 import { useGymData } from "@/lib/data/hooks";
 import { vmGroups } from "@/lib/domain/selectors";
 
 export default function ExercisesPage() {
-  const { data, isPending } = useGymData();
+  const { data, isPending, isError, isFetching, refetch } = useGymData();
   const [search, setSearch] = useState("");
 
   const groups = useMemo(() => (data ? vmGroups(data, search) : []), [data, search]);
@@ -41,6 +41,8 @@ export default function ExercisesPage() {
 
       {isPending ? (
         <CenteredNote>Lädt …</CenteredNote>
+      ) : isError ? (
+        <LoadError onRetry={() => refetch()} retrying={isFetching} />
       ) : !hasExercises ? (
         <div className="pt-2">
           <CenteredNote>

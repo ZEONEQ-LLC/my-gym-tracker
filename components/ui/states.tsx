@@ -17,3 +17,27 @@ export function EmptyState({ title, hint }: { title: string; hint?: string }) {
     </div>
   );
 }
+
+/**
+ * Shown when the initial load of the user's data failed. Must be checked
+ * before any "empty" / "not found" branch: without data those would otherwise
+ * claim the account has nothing in it.
+ */
+export function LoadError({ onRetry, retrying }: { onRetry: () => void; retrying?: boolean }) {
+  return (
+    <div role="alert" className="flex min-h-[40vh] flex-col items-center justify-center px-6 text-center">
+      <div className="fs-16 font-bold text-ink">Laden fehlgeschlagen</div>
+      <div className="mt-1 fs-13 leading-snug text-ink-2">
+        Deine Daten konnten nicht geladen werden. Prüfe die Verbindung und versuche es erneut.
+      </div>
+      <button
+        type="button"
+        onClick={onRetry}
+        disabled={retrying}
+        className="mt-4 min-h-[44px] rounded-[12px] bg-accent px-5 py-2 fs-14 font-bold text-white disabled:opacity-60"
+      >
+        {retrying ? "Lädt …" : "Nochmals versuchen"}
+      </button>
+    </div>
+  );
+}

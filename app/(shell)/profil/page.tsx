@@ -5,7 +5,7 @@ import { useState } from "react";
 import { TextArea, TextField } from "@/components/ui/fields";
 import { CheckIcon } from "@/components/ui/icons";
 import { Card, SectionLabel } from "@/components/ui/primitives";
-import { CenteredNote } from "@/components/ui/states";
+import { CenteredNote, LoadError } from "@/components/ui/states";
 import { useGymData, useReplaceAll, useUpdateProfile } from "@/lib/data/hooks";
 import { seedExercises } from "@/lib/domain/seed";
 import { AccentName, emptyData } from "@/lib/domain/types";
@@ -16,7 +16,7 @@ import { useAuth } from "@/lib/supabase/use-user";
 export default function ProfilPage() {
   const router = useRouter();
   const { user } = useAuth();
-  const { data, isPending } = useGymData();
+  const { data, isPending, isError, isFetching, refetch } = useGymData();
   const updateProfile = useUpdateProfile();
   const replaceAll = useReplaceAll();
   const [signingOut, setSigningOut] = useState(false);
@@ -32,7 +32,11 @@ export default function ProfilPage() {
     return (
       <div className="animate-in pt-3.5">
         <h1 className="fs-30 font-extrabold tracking-[-0.8px] text-ink">Profil</h1>
-        <CenteredNote>Lädt …</CenteredNote>
+        {isError ? (
+          <LoadError onRetry={() => refetch()} retrying={isFetching} />
+        ) : (
+          <CenteredNote>Lädt …</CenteredNote>
+        )}
       </div>
     );
   }

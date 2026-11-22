@@ -6,12 +6,12 @@ import { WeekBars } from "@/components/ui/charts";
 import { DateBadge, DeltaChip, StatTile } from "@/components/ui/chips";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import { Card, SectionLabel } from "@/components/ui/primitives";
-import { CenteredNote, EmptyState } from "@/components/ui/states";
+import { CenteredNote, EmptyState, LoadError } from "@/components/ui/states";
 import { useGymData } from "@/lib/data/hooks";
 import { vmProgress, vmRecent } from "@/lib/domain/selectors";
 
 export default function VerlaufPage() {
-  const { data, isPending } = useGymData();
+  const { data, isPending, isError, isFetching, refetch } = useGymData();
   const progress = useMemo(() => (data ? vmProgress(data) : null), [data]);
   const recent = useMemo(() => (data ? vmRecent(data) : []), [data]);
 
@@ -24,6 +24,8 @@ export default function VerlaufPage() {
 
       {isPending ? (
         <CenteredNote>Lädt …</CenteredNote>
+      ) : isError ? (
+        <LoadError onRetry={() => refetch()} retrying={isFetching} />
       ) : !progress?.hasData ? (
         <EmptyState
           title="Noch keine Trainings"

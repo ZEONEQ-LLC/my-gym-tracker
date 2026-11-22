@@ -8,7 +8,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { SessionFields } from "@/components/exercise/session-fields";
 import { Screen, ScreenHeader } from "@/components/ui/screen";
-import { CenteredNote } from "@/components/ui/states";
+import { CenteredNote, LoadError } from "@/components/ui/states";
 import { StickyCta } from "@/components/ui/sticky-cta";
 import { useGymData, useUpdateHistoryEntry } from "@/lib/data/hooks";
 import { buildEntryDraft, keyFor, logHasValidSet, parseLogSets, type LogDraft } from "@/lib/domain/drafts";
@@ -16,7 +16,7 @@ import type { Exercise, HistoryEntry } from "@/lib/domain/types";
 
 export default function EditTrainingPage() {
   const { id, entryId } = useParams<{ id: string; entryId: string }>();
-  const { data, isPending } = useGymData();
+  const { data, isPending, isError, isFetching, refetch } = useGymData();
   const exercise = data?.exercises.find((e) => e.id === id);
   const entry = exercise?.history.find((h) => h.id === entryId);
 
@@ -24,7 +24,11 @@ export default function EditTrainingPage() {
     return (
       <Screen>
         <ScreenHeader backLabel="Abbrechen" title="Training bearbeiten" />
-        <CenteredNote>{isPending ? "Lädt …" : "Training nicht gefunden."}</CenteredNote>
+        {isError ? (
+          <LoadError onRetry={() => refetch()} retrying={isFetching} />
+        ) : (
+          <CenteredNote>{isPending ? "Lädt …" : "Training nicht gefunden."}</CenteredNote>
+        )}
       </Screen>
     );
   }
