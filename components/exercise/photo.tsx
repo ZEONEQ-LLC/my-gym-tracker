@@ -10,11 +10,14 @@ export function PhotoThumb({
   size,
   radius,
   doneBadge = false,
+  progressBadge,
 }: {
   photo: string | null;
   size: number;
   radius: number;
   doneBadge?: boolean;
+  /** Partial-day counter like "1/2", shown instead of the done tick. */
+  progressBadge?: string;
 }) {
   const large = size >= 70;
   return (
@@ -42,6 +45,13 @@ export function PhotoThumb({
           style={{ background: "var(--accent)" }}
         >
           <CheckIcon size={9} />
+        </span>
+      ) : progressBadge ? (
+        <span
+          className="absolute -bottom-1 -right-1.5 flex h-[18px] items-center rounded-full border-2 border-app px-1 font-mono fs-9 font-bold leading-none"
+          style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
+        >
+          {progressBadge}
         </span>
       ) : null}
     </div>
