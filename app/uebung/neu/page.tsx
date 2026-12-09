@@ -7,6 +7,7 @@ import { NumberField, TextArea, TextField } from "@/components/ui/fields";
 import { CloseIcon, PlusIcon } from "@/components/ui/icons";
 import { SectionLabel } from "@/components/ui/primitives";
 import { Screen, ScreenHeader } from "@/components/ui/screen";
+import { LoadError } from "@/components/ui/states";
 import { StickyCta } from "@/components/ui/sticky-cta";
 import { useGymData, useUpsertExercise } from "@/lib/data/hooks";
 import { newExerciseDraft, slugify } from "@/lib/domain/drafts";
@@ -15,7 +16,7 @@ import { DEFAULT_TARGET_REPS, DEFAULT_TARGET_SETS, Exercise } from "@/lib/domain
 
 export default function NewExercisePage() {
   const router = useRouter();
-  const { data } = useGymData();
+  const { data, isError, isFetching, refetch } = useGymData();
   const upsertExercise = useUpsertExercise();
 
   const groups = useMemo(() => groupOrder(data?.exercises ?? []), [data]);
@@ -24,7 +25,9 @@ export default function NewExercisePage() {
   // default-select the first group only once groups are known
   const selectedGroup = draft.customGroup.trim() ? null : draft.group || groups[0] || "";
 
-  const canSave = draft.name.trim().length > 0;
+  // Saving needs the loaded exercise list: the id is the slug, and without the
+  // list a clash can't be detected, so the upsert would overwrite that exercise.
+  const canSave = !!data && draft.name.trim().length > 0;
 
   function patch(p: Partial<typeof draft>) {
     setDraft((d) => ({ ...d, ...p }));
@@ -32,7 +35,7 @@ export default function NewExercisePage() {
 
   async function save() {
     const name = draft.name.trim();
-    if (!name) return;
+    if (!name || !data) return;
     const group = draft.customGroup.trim() || draft.group || groups[0] || "Weitere";
     const variants = draft.useVariants
       ? draft.variantRows.map((v) => v.name.trim()).filter(Boolean)
@@ -47,7 +50,7 @@ export default function NewExercisePage() {
     else settings.default = paramObj;
 
     let id = slugify(name);
-    if ((data?.exercises ?? []).some((e) => e.id === id)) {
+    if (data.exercises.some((e) => e.id === id)) {
       id = id + "-" + Date.now().toString(36).slice(-4);
     }
 
@@ -65,6 +68,15 @@ export default function NewExercisePage() {
     };
     await upsertExercise(exercise);
     router.replace(`/uebung/${id}`);
+  }
+
+  if (isError) {
+    return (
+      <Screen>
+        <ScreenHeader backLabel="Abbrechen" title="Neue Übung" />
+        <LoadError onRetry={() => refetch()} retrying={isFetching} />
+      </Screen>
+    );
   }
 
   return (

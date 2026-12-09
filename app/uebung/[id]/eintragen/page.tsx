@@ -4,7 +4,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { SessionFields } from "@/components/exercise/session-fields";
 import { Screen, ScreenHeader } from "@/components/ui/screen";
-import { CenteredNote } from "@/components/ui/states";
+import { CenteredNote, LoadError } from "@/components/ui/states";
 import { StickyCta } from "@/components/ui/sticky-cta";
 import { useAddHistoryEntry, useGymData } from "@/lib/data/hooks";
 import { buildLogDraft, keyFor, logHasValidSet, parseLogSets, type LogDraft } from "@/lib/domain/drafts";
@@ -13,14 +13,18 @@ import type { Exercise } from "@/lib/domain/types";
 export default function LogPage() {
   const { id } = useParams<{ id: string }>();
   const queryVariant = useSearchParams().get("v");
-  const { data, isPending } = useGymData();
+  const { data, isPending, isError, isFetching, refetch } = useGymData();
   const exercise = data?.exercises.find((e) => e.id === id);
 
   if (isPending || !exercise) {
     return (
       <Screen>
         <ScreenHeader backLabel="Abbrechen" title="Training eintragen" />
-        <CenteredNote>{isPending ? "Lädt …" : "Übung nicht gefunden."}</CenteredNote>
+        {isError ? (
+          <LoadError onRetry={() => refetch()} retrying={isFetching} />
+        ) : (
+          <CenteredNote>{isPending ? "Lädt …" : "Übung nicht gefunden."}</CenteredNote>
+        )}
       </Screen>
     );
   }

@@ -6,7 +6,7 @@ import { NumberField, TextArea, TextField } from "@/components/ui/fields";
 import { CloseIcon, PlusIcon } from "@/components/ui/icons";
 import { SectionLabel } from "@/components/ui/primitives";
 import { Screen, ScreenHeader } from "@/components/ui/screen";
-import { CenteredNote } from "@/components/ui/states";
+import { CenteredNote, LoadError } from "@/components/ui/states";
 import { StickyCta } from "@/components/ui/sticky-cta";
 import { useGymData, useUpsertExercise } from "@/lib/data/hooks";
 import { buildEditDraft, keyFor, type EditDraft } from "@/lib/domain/drafts";
@@ -15,14 +15,18 @@ import { DEFAULT_TARGET_REPS, DEFAULT_TARGET_SETS, type Exercise } from "@/lib/d
 export default function EditSettingsPage() {
   const { id } = useParams<{ id: string }>();
   const queryVariant = useSearchParams().get("v");
-  const { data, isPending } = useGymData();
+  const { data, isPending, isError, isFetching, refetch } = useGymData();
   const exercise = data?.exercises.find((e) => e.id === id);
 
   if (isPending || !exercise) {
     return (
       <Screen>
         <ScreenHeader backLabel="Abbrechen" title="Einstellungen" />
-        <CenteredNote>{isPending ? "Lädt …" : "Übung nicht gefunden."}</CenteredNote>
+        {isError ? (
+          <LoadError onRetry={() => refetch()} retrying={isFetching} />
+        ) : (
+          <CenteredNote>{isPending ? "Lädt …" : "Übung nicht gefunden."}</CenteredNote>
+        )}
       </Screen>
     );
   }

@@ -9,7 +9,7 @@ import { useMemo, useState } from "react";
 import { TrashIcon } from "@/components/ui/icons";
 import { Card, Eyebrow, SectionLabel } from "@/components/ui/primitives";
 import { Screen, ScreenHeader } from "@/components/ui/screen";
-import { CenteredNote } from "@/components/ui/states";
+import { CenteredNote, LoadError } from "@/components/ui/states";
 import { StickyCta } from "@/components/ui/sticky-cta";
 import { useDeleteHistoryEntry, useGymData } from "@/lib/data/hooks";
 import { vmEntry } from "@/lib/domain/selectors";
@@ -17,7 +17,7 @@ import { vmEntry } from "@/lib/domain/selectors";
 export default function TrainingDetailPage() {
   const router = useRouter();
   const { id, entryId } = useParams<{ id: string; entryId: string }>();
-  const { data, isPending } = useGymData();
+  const { data, isPending, isError, isFetching, refetch } = useGymData();
   const deleteEntry = useDeleteHistoryEntry();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -30,9 +30,13 @@ export default function TrainingDetailPage() {
     return (
       <Screen>
         <ScreenHeader />
-        <CenteredNote>
-          {isPending ? "Lädt …" : deleting ? "Training gelöscht." : "Training nicht gefunden."}
-        </CenteredNote>
+        {isError ? (
+          <LoadError onRetry={() => refetch()} retrying={isFetching} />
+        ) : (
+          <CenteredNote>
+            {isPending ? "Lädt …" : deleting ? "Training gelöscht." : "Training nicht gefunden."}
+          </CenteredNote>
+        )}
       </Screen>
     );
   }

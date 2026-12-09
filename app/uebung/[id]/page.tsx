@@ -9,7 +9,7 @@ import { ChevronRightIcon, PlusIcon } from "@/components/ui/icons";
 import { Card, Eyebrow, Pill, SectionLabel } from "@/components/ui/primitives";
 import { Screen, ScreenHeader } from "@/components/ui/screen";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { CenteredNote } from "@/components/ui/states";
+import { CenteredNote, LoadError } from "@/components/ui/states";
 import { StickyCta } from "@/components/ui/sticky-cta";
 import { useGymData, useUpsertExercise } from "@/lib/data/hooks";
 import { keyFor } from "@/lib/domain/drafts";
@@ -18,7 +18,7 @@ import { vmDetail } from "@/lib/domain/selectors";
 export default function ExerciseDetailPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  const { data, isPending } = useGymData();
+  const { data, isPending, isError, isFetching, refetch } = useGymData();
   const upsertExercise = useUpsertExercise();
 
   const exercise = data?.exercises.find((e) => e.id === id);
@@ -33,6 +33,14 @@ export default function ExerciseDetailPage() {
       <Screen>
         <ScreenHeader />
         <CenteredNote>Lädt …</CenteredNote>
+      </Screen>
+    );
+  }
+  if (isError) {
+    return (
+      <Screen>
+        <ScreenHeader />
+        <LoadError onRetry={() => refetch()} retrying={isFetching} />
       </Screen>
     );
   }
