@@ -117,6 +117,10 @@ textarea:focus {
 .animate-in {
   animation: gtIn 0.22s ease-out both;
 }
+/* Fill mode "backwards", not "both": an animation that keeps filling a
+   transform (even `none`) makes the screen the containing block for
+   position:fixed children, so StickyCta scrolled with the content instead of
+   staying pinned to the viewport bottom. */
 .animate-sheet {
-  animation: gtSheet 0.26s ease-out both;
+  animation: gtSheet 0.26s ease-out backwards;
 }
