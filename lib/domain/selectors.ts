@@ -34,7 +34,14 @@ export function groupOrder(exercises: Exercise[]): string[] {
 export type ListCardVM = {
   id: string;
   name: string;
+  /** Every variant (or the exercise, if it has none) was trained today. */
   doneToday: boolean;
+  /** Some but not all variants were trained today. */
+  partialToday: boolean;
+  /** "1/2"-style counter for a partial day; empty otherwise. */
+  progressText: string;
+  /** Quick-log target: the first variant still open today, if any. */
+  logHref: string;
   photo: string | null;
   hasVariants: boolean;
   variantCount: number;
@@ -56,12 +63,19 @@ export function vmGroups(data: GymData, search: string): ListGroupVM[] {
       .map((d) => {
         const hist = (d.history || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
         const last = hist[0] || null;
-        const doneToday = (d.history || []).some((e) => e.date === today);
+        const p = progressToday(d, today);
+        const doneToday = p.complete;
+        const partialToday = p.done > 0 && !p.complete;
         const lastTop = last ? topW(last.sets) : 0;
+        const logHref =
+          "/uebung/" + d.id + "/eintragen" + (p.open.length ? "?v=" + encodeURIComponent(p.open[0]) : "");
         return {
           id: d.id,
           name: d.name,
           doneToday,
+          partialToday,
+          progressText: partialToday ? p.done + "/" + p.total : "",
+          logHref,
           photo: d.photo || null,
           hasVariants: !!d.variants,
           variantCount: d.variants ? d.variants.length : 0,
@@ -69,7 +83,9 @@ export function vmGroups(data: GymData, search: string): ListGroupVM[] {
           lastTop,
           lastLine: doneToday
             ? "Heute erledigt"
-            : last
+            : partialToday
+              ? "Heute " + p.done + "/" + p.total + " · offen: " + p.open.join(", ")
+              : last
               ? "Zuletzt " + lastTop + " kg · " + fmtRel(last.date)
               : d.variants
                 ? d.variants.length + " Varianten"
@@ -81,10 +97,38 @@ export function vmGroups(data: GymData, search: string): ListGroupVM[] {
   return res;
 }
 
+export type DayProgress = {
+  /** Variants trained on the day (1 for an exercise without variants). */
+  done: number;
+  /** Variants to train (1 for an exercise without variants). */
+  total: number;
+  complete: boolean;
+  /** Variants still open, in the exercise's order (empty without variants). */
+  open: string[];
+};
+
+/**
+ * Per-day progress of an exercise. With variants it only counts as done once
+ * every variant was logged that day; spreading variants over several days
+ * leaves each of those days partial. Entries filed under a variant name the
+ * exercise no longer has don't count.
+ */
+export function progressToday(ex: Exercise, day: string = todayISO()): DayProgress {
+  const entries = (ex.history || []).filter((e) => e.date === day);
+  if (!ex.variants || !ex.variants.length) {
+    const done = entries.length ? 1 : 0;
+    return { done, total: 1, complete: done === 1, open: [] };
+  }
+  const trained = new Set(entries.map((e) => e.variant));
+  const open = ex.variants.filter((v) => !trained.has(v));
+  const total = ex.variants.length;
+  const done = total - open.length;
+  return { done, total, complete: open.length === 0, open };
+}
+
 /** Done-today flag for a single exercise (derived, never stored). */
 export function isDoneToday(ex: Exercise): boolean {
-  const today = todayISO();
-  return (ex.history || []).some((e) => e.date === today);
+  return progressToday(ex).complete;
 }
 
 // ---------- exercise detail (Übungsdetail) ----------

@@ -29,7 +29,7 @@ Three layers; components never touch storage directly:
 
 1. **`lib/domain/`** — pure, framework-free logic. No React, no storage.
    - `types.ts` — `Exercise`, `HistoryEntry`, `SetEntry`, `Profile`, `GymData`.
-   - `selectors.ts` — view-models (`vmGroups`, `vmDetail`, `vmProgress`, `vmRecent`) plus `topW`, `groupOrder`, `isDoneToday`. All derived state (done-today, streaks, deltas, weekly consistency) is computed here, never stored.
+   - `selectors.ts` — view-models (`vmGroups`, `vmDetail`, `vmProgress`, `vmRecent`, `vmEntry`) plus `topW`, `groupOrder`, `progressToday`, `isDoneToday`. All derived state (done-today, streaks, deltas, weekly consistency) is computed here, never stored. An exercise with variants is only done today once every variant was logged that day; until then the list card shows a `1/2` counter and quick-logs the first open variant.
    - `drafts.ts` — form draft shapes + builders (`buildLogDraft` prefill rule, `buildEditDraft`), `keyFor` (falls back to the first variant for unknown variant names), `slugify`, `logHasValidSet`.
    - `date.ts` — local-ISO date helpers. `migrate.ts` — legacy blob migration (only used by the localStorage repo). `seed.ts` — 8 demo exercises (dev only).
 
