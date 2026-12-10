@@ -10,6 +10,8 @@ export type LegalOperator = {
   email: string;
   /** Swiss company id (CHE-…), optional. */
   uid: string | null;
+  /** Person(s) authorised to represent the company, optional. */
+  representative: string | null;
 };
 
 /** The operator, or null while any required value is missing. */
@@ -18,6 +20,7 @@ export function legalOperator(): LegalOperator | null {
   const address = (process.env.LEGAL_OPERATOR_ADDRESS || "").trim();
   const email = (process.env.LEGAL_CONTACT_EMAIL || "").trim();
   const uid = (process.env.LEGAL_OPERATOR_UID || "").trim();
+  const representative = (process.env.LEGAL_OPERATOR_REPRESENTATIVE || "").trim();
   if (!name || !address || !email) return null;
   return {
     name,
@@ -27,6 +30,7 @@ export function legalOperator(): LegalOperator | null {
       .filter(Boolean),
     email,
     uid: uid || null,
+    representative: representative || null,
   };
 }
 

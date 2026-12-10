@@ -20,6 +20,7 @@ export default function DatenschutzPage() {
   return (
     <LegalScreen title="Datenschutz">
       <LegalSection title="Verantwortlich">
+        <p>Verantwortlich für die Bearbeitung deiner Daten in der Web-App Gym Tracker ist:</p>
         <OperatorBlock op={op} />
       </LegalSection>
 
@@ -40,6 +41,7 @@ export default function DatenschutzPage() {
           </li>
         </ul>
         <p>
+          Für ein Konto sind nur E-Mail-Adresse und Passwort nötig, alle anderen Angaben sind freiwillig.
           Trainingsdaten können Rückschlüsse auf deine körperliche Verfassung zulassen. Sie werden nur verwendet,
           um sie dir anzuzeigen.
         </p>
@@ -48,8 +50,20 @@ export default function DatenschutzPage() {
       <LegalSection title="Zweck">
         <p>
           Die Daten dienen nur dazu, die App bereitzustellen: dich anzumelden, deine Einträge zu speichern und dir
-          Verlauf und Statistik zu zeigen. Es gibt keine Werbung, kein Tracking und keine Analyse-Werkzeuge. Daten
-          werden weder verkauft noch für andere Zwecke ausgewertet.
+          Verlauf und Statistik zu zeigen. Die technischen Protokolle dienen dem sicheren und stabilen Betrieb, etwa
+          um Störungen und Angriffe zu erkennen.
+        </p>
+        <p>
+          Es gibt keine Werbung, kein Tracking, keine Analyse-Werkzeuge und keine automatisierten Einzelentscheide.
+          Daten werden weder verkauft noch für andere Zwecke ausgewertet.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Rechtsgrundlagen (für Personen in der EU)">
+        <p>
+          Konto und Einträge werden bearbeitet, um dir die App wie vereinbart bereitzustellen (Art. 6 Abs. 1 lit. b
+          DSGVO). Die technischen Protokolle beruhen auf dem berechtigten Interesse an einem sicheren und stabilen
+          Betrieb (Art. 6 Abs. 1 lit. f DSGVO).
         </p>
       </LegalSection>
 
@@ -81,8 +95,8 @@ export default function DatenschutzPage() {
       <LegalSection title="Aufbewahrung und Löschung">
         <p>
           Deine Daten bleiben gespeichert, solange dein Konto besteht. Unter Profil → «Konto löschen» löschst du
-          dein Konto und alle Einträge sofort und endgültig. Protokolle und Sicherungen der Dienstleister werden
-          nach deren Fristen gelöscht.
+          dein Konto und alle Einträge sofort und endgültig. Protokolle der Dienstleister werden nach kurzer Zeit
+          gelöscht, in der Regel innert weniger Tage; allfällige Sicherungen nach deren Fristen.
         </p>
       </LegalSection>
 
@@ -97,12 +111,13 @@ export default function DatenschutzPage() {
         <p>
           Du kannst Auskunft über deine Daten verlangen, sie berichtigen, löschen oder in einem gängigen Format
           herausverlangen. Das meiste kannst du direkt in der App ändern oder löschen. Für alles andere genügt
-          eine E-Mail an <OperatorEmail op={op} />.
+          eine E-Mail an <OperatorEmail op={op} />. Du erhältst innert 30 Tagen eine Antwort. Damit niemand fremde
+          Daten erhält, kann nachgefragt werden, ob die Anfrage wirklich von dir kommt.
         </p>
         <p>
           Du kannst dich beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) beschweren.
-          Wohnst du in der EU, hast du die Rechte nach der DSGVO und kannst dich an die Aufsichtsbehörde deines
-          Landes wenden.
+          Wohnst du in der EU, hast du die Rechte nach der DSGVO, auch auf Einschränkung der Bearbeitung und
+          Widerspruch, und kannst dich an die Aufsichtsbehörde deines Landes wenden.
         </p>
       </LegalSection>
 
