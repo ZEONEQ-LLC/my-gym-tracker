@@ -31,7 +31,8 @@ npm run icons      # App-Icons neu erzeugen (scripts/generate-icons.mjs)
 1. **`.env.local`** anlegen (ist gitignored):
    ```
    NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key, sb_publishable_…>
+   # Alternativ (alt, wird abgelöst): NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
    CRON_SECRET=<zufälliger String, z. B. openssl rand -hex 32>
    ```
    `CRON_SECRET` braucht nur der Keep-alive (siehe Deployment); er muss in Vercel für **Production** mit demselben Wert gesetzt sein.
@@ -82,7 +83,7 @@ Der gesamte Zustand eines Nutzers (`GymData = { exercises, profile }`) wird übe
 ## Deployment
 
 - Vercel baut jeden PR als **Preview** und `main` als **Production**.
-- Die beiden `NEXT_PUBLIC_SUPABASE_*`-Variablen müssen in Vercel für **Preview und Production** gesetzt sein — fehlen sie, scheitert der Proxy mit `MIDDLEWARE_INVOCATION_FAILED` (500 auf allen Routen).
+- Die `NEXT_PUBLIC_SUPABASE_*`-Variablen (URL und Publishable bzw. Anon Key) müssen in Vercel für **Preview und Production** gesetzt sein — fehlen sie, scheitert der Proxy mit `MIDDLEWARE_INVOCATION_FAILED` (500 auf allen Routen).
 - Workflow: Feature-Branch → PR → Squash-Merge auf `main`. GitHub löscht gemergte Branches automatisch.
 - **Supabase Keep-alive:** Das Gratis-Paket pausiert ein Projekt nach 7 Tagen ohne Aktivität. Ein **Vercel Cron Job** (`vercel.json`, täglich 06:00 UTC) ruft `/api/keepalive` auf, das eine einzige billige Abfrage an Postgres schickt. Der Endpunkt antwortet nur mit gültigem `Authorization: Bearer <CRON_SECRET>` (Vercel sendet den Header automatisch, sobald `CRON_SECRET` gesetzt ist) und ist vom Proxy-Gating ausgenommen. Crons laufen nur auf dem Production-Deployment; manuell auslösen lässt sich der Job in Vercel unter Settings → Cron Jobs.
 
