@@ -1,0 +1,24 @@
+name: DB
+
+on:
+  pull_request:
+    paths: ["supabase/**", ".github/workflows/db.yml"]
+  push:
+    branches: [main]
+    paths: ["supabase/**", ".github/workflows/db.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      # Local Postgres only, built from supabase/migrations; never touches the hosted project.
+      - run: supabase db start
+      - run: supabase test db

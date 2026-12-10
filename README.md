@@ -35,7 +35,7 @@ npm run icons      # App-Icons neu erzeugen (scripts/generate-icons.mjs)
    CRON_SECRET=<zufälliger String, z. B. openssl rand -hex 32>
    ```
    `CRON_SECRET` braucht nur der Keep-alive (siehe Deployment); er muss in Vercel für **Production** mit demselben Wert gesetzt sein.
-2. **Schema** einmalig im Supabase SQL-Editor ausführen: `supabase/schema.sql` (Tabellen, RLS-Policies, Trigger für das Profil bei Registrierung). Das Skript ist idempotent und darf wiederholt laufen.
+2. **Schema** einmalig im Supabase SQL-Editor ausführen: die Dateien in `supabase/migrations/` der Reihe nach (Tabellen, RLS-Policies, Trigger für das Profil bei Registrierung). Die Skripte sind idempotent und dürfen wiederholt laufen.
 3. **Supabase Auth:** „Confirm email" ist ausgeschaltet → eine Registrierung meldet direkt an.
 
 ## Lokal testen
@@ -114,7 +114,8 @@ lib/theme/            Akzent-Themes
 proxy.ts              Next-16-Proxy (Session + Route-Schutz)
 scripts/              generate-icons.mjs (App-Icons aus einer SVG-Quelle)
 public/icons/         Manifest-Icons (generiert)
-supabase/schema.sql   Datenbank-Schema inkl. RLS und Trigger
+supabase/migrations/  Datenbank-Schema inkl. RLS und Trigger (eine Datei pro Änderung)
+supabase/tests/       pgTAP-Tests für RLS (laufen in GitHub Actions)
 ```
 
 ## Bewusste Versionsgrenzen
