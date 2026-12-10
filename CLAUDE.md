@@ -108,7 +108,7 @@ Record non-obvious decisions in the PR description.
 4. Verify in the running app with `tester`.
 5. Review with `reviewer-code`, and with `reviewer-sicherheit` when auth, RLS, the proxy, `app/api`, `supabase/` or env vars are touched.
 6. Fix the findings.
-7. Open the PR.
+7. Open the PR, wait for green checks, merge and check Production (see "Merging" under Hard limits).
 8. Update the backlog with `notion-pfleger`.
 
 At the end of a work block, give one short report: what was built, what is open, and which questions there are.
@@ -127,7 +127,13 @@ Main session: Opus, medium effort. Use xhigh or max only after two failed attemp
 
 ## Hard limits
 
-- **Claude Code never merges a pull request**, not even with `gh`. The owner merges, so give the merge order when PRs depend on each other. The skill's "Claude merges until the Stichtag" does not apply: the Stichtag has partly passed (real personal data, see `docs/AUDIT.md`), and there is no CI yet.
+- **Merging (owner's decision, 10.12.2026): Claude Code merges its own PRs**, with `gh pr merge <n> --squash`. A merge deploys Production at once, and `main` has no ruleset that enforces checks yet, so these rules are the gate:
+  1. Only when every check is green (`check`, `rls` if it ran, Vercel). Never `--admin`, never past a failing or pending check, never push to `main` directly.
+  2. Only after the work loop: `tester` for UI changes, `reviewer-code`, and `reviewer-sicherheit` where required; findings fixed or justified in the PR.
+  3. Dependent PRs in order; after a rebase, wait for the checks again.
+  4. A PR with a migration must also work before the owner has run the SQL (clear German message, no crash). Put the SQL in the end-of-block report and in Notion under "Me".
+  5. After the merge, wait for the Production deployment of the merge commit and smoke-test the public domain (`/login` 200, the changed pages). If Production breaks, revert through a new PR, merge it, and report.
+  6. Never merge PRs that change or delete existing user data, PRs by other people, or PRs the owner marked as not to be merged.
 - **topinserate.ch is off-limits on every platform**: the GitHub repo, the Vercel projects `topinserate-*`, the Supabase organisation bazaarX and the Notion workspace "Ali's Workspace". Don't read or change any of it, not even in an audit, unless the owner explicitly asks.
 - **Notion:** use only the plugin server `plugin:product-management:notion`, authenticated for the workspace Zeoneq (check with `notion-get-self` before writing), and only the "my-gym-tracker Backlog" database (`collection://429a3332-9eb3-8011-ac0b-000b06c099ef`). Never use the claude.ai Notion connector, never touch other backlogs, and don't use the Notion search.
 - **Secrets:** never print values from `.env.local` or Vercel. The repo is public, so commits must never contain a project ref, test credentials or real e-mail addresses.
