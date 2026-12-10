@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { DeleteAccount } from "@/components/profile/delete-account";
 import { TextArea, TextField } from "@/components/ui/fields";
 import { CheckIcon } from "@/components/ui/icons";
 import { Card, SectionLabel } from "@/components/ui/primitives";
@@ -123,8 +125,14 @@ export default function ProfilPage() {
             >
               {signingOut ? "Wird abgemeldet …" : "Abmelden"}
             </button>
+            <DeleteAccount />
           </Card>
         </Field>
+
+        <nav className="flex justify-center gap-4 pb-2 fs-12.5 text-muted">
+          <Link href="/datenschutz">Datenschutz</Link>
+          <Link href="/impressum">Impressum</Link>
+        </nav>
       </div>
     </div>
   );

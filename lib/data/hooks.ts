@@ -8,6 +8,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Exercise, GymData, HistoryEntry, Profile } from "@/lib/domain/types";
+import { deleteOwnAccount } from "@/lib/supabase/account";
 import { useUserId } from "@/lib/supabase/use-user";
 import { getRepository } from "./index";
 
@@ -114,4 +115,13 @@ export function useReplaceAll() {
     getRepository().replaceAll(userId as string, data),
   );
   return (data: GymData) => m.mutateAsync([data]);
+}
+
+/** Delete the account (see lib/supabase/account.ts) and drop all cached data. */
+export function useDeleteAccount() {
+  const qc = useQueryClient();
+  return async () => {
+    await deleteOwnAccount();
+    qc.removeQueries({ queryKey: ["gym"] });
+  };
 }

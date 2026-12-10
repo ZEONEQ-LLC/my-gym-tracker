@@ -43,11 +43,13 @@ Three layers; components never touch storage directly:
 
 3. **`lib/supabase/`** — auth plumbing (current `@supabase/ssr` App Router pattern).
    - `client.ts` / `server.ts` — browser and server clients.
-   - `proxy.ts` — `updateSession`: refreshes the session and gates routes; called from the root `proxy.ts` (Next 16's replacement for `middleware.ts`, runs on Node).
+   - `proxy.ts` — `updateSession`: refreshes the session and gates routes; called from the root `proxy.ts` (Next 16's replacement for `middleware.ts`, runs on Node). `AUTH_PATHS` (`/login`) are for signed-out users only; `OPEN_PATHS` (`/impressum`, `/datenschutz`) are reachable either way. Exact path match, everything else is gated.
+   - `account.ts` — `deleteOwnAccount()`: calls the `delete_own_account()` function (deletes the auth user; all tables cascade) and signs out locally. Kept out of `GymRepository` because it acts on the auth user, not on `GymData`. The function is the one approved `security definer` function in `public` (owner, 10.12.2026); don't add more without asking.
    - `use-user.tsx` — `AuthProvider` + `useUserId()`, kept in sync via `onAuthStateChange`.
 
 4. **`app/` + `components/`** — UI. Routes:
-   - `/login` — sign in / sign up. **The only public route** — never gate it, or users lock themselves out.
+   - `/login` — sign in / sign up. **Never gate it**, or users lock themselves out.
+   - `/impressum`, `/datenschutz` — public legal pages (server components, prerendered). Operator name, address and e-mail come from the server-only env vars `LEGAL_*` (see `.env.example`), because the public repo must not contain real addresses; without them the pages show «Angaben folgen.». Update `LEGAL_UPDATED` in `lib/legal.ts` with every text change, and the Datenschutz text whenever a data flow changes (new service, analytics, storage, region).
    - `/api/keepalive` — Supabase keep-alive for the Vercel cron. Excluded from the proxy matcher (the cron has no session) and guarded by `Authorization: Bearer $CRON_SECRET` instead; must stay a dynamic route so every call reaches Postgres.
    - `(shell)/` route group = tab shell with `BottomTabBar`: `/` (Übungen), `/verlauf`, `/profil` (includes logout).
    - `/archiv` (outside the group, no tab bar): archived exercises with "Zurückholen". Linked from the bottom of the Übungen list when something is archived.
