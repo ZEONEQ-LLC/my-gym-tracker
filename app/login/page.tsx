@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { TextField } from "@/components/ui/fields";
@@ -164,6 +165,21 @@ export default function LoginPage() {
             </>
           )}
         </div>
+
+        {mode === "register" ? (
+          <p className="mt-4 text-center fs-12.5 leading-snug text-ink-2">
+            Mit der Registrierung gilt die{" "}
+            <Link href="/datenschutz" className="font-semibold text-accent">
+              Datenschutzerklärung
+            </Link>
+            .
+          </p>
+        ) : null}
+
+        <nav className="mt-8 flex justify-center gap-4 fs-12.5 text-muted">
+          <Link href="/datenschutz">Datenschutz</Link>
+          <Link href="/impressum">Impressum</Link>
+        </nav>
       </div>
     </div>
   );

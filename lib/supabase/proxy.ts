@@ -3,12 +3,14 @@
 // On every matched request it binds a Supabase server client to the request/
 // response cookies and calls getUser() (refreshes an expired token and writes
 // the new cookies onto the response). It then gates routes:
-//   • no user, not on /login        → redirect to /login
-//   • signed-in user on /login       → redirect to /
+//   • no user, not on /login or an open page → redirect to /login
+//   • signed-in user on /login                → redirect to /
+//   • open pages (/impressum, /datenschutz)   → never redirected
 //
 // Lock-out safety:
-//   • /login is the only public route and is NEVER redirected away when signed
-//     out, so the sign-in screen is always reachable.
+//   • /login is NEVER redirected away when signed out, so the sign-in screen is
+//     always reachable.
+//   • Exact path match only: anything not listed stays gated (fails closed).
 //   • static assets / images are excluded by the matcher in proxy.ts.
 //   • redirect responses copy the freshly-set auth cookies, so a token refresh
 //     is never lost across the redirect.
@@ -16,7 +18,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login"];
+/** Only for signed-out users; signed-in users are sent to the app. */
+const AUTH_PATHS = ["/login"];
+/** Reachable signed in and signed out (legal pages linked from /login). */
+const OPEN_PATHS = ["/impressum", "/datenschutz"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -47,12 +52,13 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC_PATHS.includes(path);
+  const isAuthPage = AUTH_PATHS.includes(path);
+  const isOpen = OPEN_PATHS.includes(path);
 
-  if (!user && !isPublic) {
+  if (!user && !isAuthPage && !isOpen) {
     return redirectKeepingCookies(request, response, "/login");
   }
-  if (user && isPublic) {
+  if (user && isAuthPage) {
     return redirectKeepingCookies(request, response, "/");
   }
 
