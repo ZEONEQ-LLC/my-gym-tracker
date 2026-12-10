@@ -10,7 +10,11 @@ import { Screen, ScreenHeader } from "@/components/ui/screen";
 export function LegalScreen({ title, children }: { title: string; children: React.ReactNode }) {
   const router = useRouter();
   function back() {
-    const fromApp = document.referrer.startsWith(window.location.origin + "/");
+    // Reached by client-side navigation if the document was loaded for another
+    // path (document.referrer does not change on client-side navigation).
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const loadedHere = !nav || new URL(nav.name).pathname === window.location.pathname;
+    const fromApp = !loadedHere || document.referrer.startsWith(window.location.origin + "/");
     if (fromApp && window.history.length > 1) router.back();
     else router.replace("/");
   }
