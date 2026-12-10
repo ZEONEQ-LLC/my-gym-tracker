@@ -95,7 +95,7 @@ Record non-obvious decisions in the PR description.
 - product or business decisions with no sensible default;
 - changing or deleting existing user data.
 
-**When blocked:** note the question with a recommendation, continue with the next item, and send all questions together at the end of the work block, not one at a time. Once the Notion MCP is connected, put each question in the backlog as "Frage an A-Lee: …" with Belongs to = `Me`.
+**When blocked:** note the question with a recommendation, continue with the next item, and send all questions together at the end of the work block, not one at a time. Also put each question in the backlog as "Frage an A-Lee: …" with Belongs to = `Me`.
 
 **Work loop per item:**
 1. Plan. Use `architekt` for schema or cross-layer changes.
@@ -125,7 +125,7 @@ Main session: Opus, medium effort. Use xhigh or max only after two failed attemp
 
 - **Claude Code never merges a pull request**, not even with `gh`. The owner merges, so give the merge order when PRs depend on each other. The skill's "Claude merges until the Stichtag" does not apply: the Stichtag has partly passed (real personal data, see `docs/AUDIT.md`), and there is no CI yet.
 - **topinserate.ch is off-limits on every platform**: the GitHub repo, the Vercel projects `topinserate-*`, the Supabase organisation bazaarX and the Notion workspace "Ali's Workspace". Don't read or change any of it, not even in an audit, unless the owner explicitly asks.
-- **Notion:** use only the project's own MCP server `notion-my-gym-tracker` (workspace Zeoneq) and only the "my-gym-tracker Backlog" database. Never use the claude.ai Notion connector, never touch other backlogs, and don't use the Notion search.
+- **Notion:** use only the plugin server `plugin:product-management:notion`, authenticated for the workspace Zeoneq (check with `notion-get-self` before writing), and only the "my-gym-tracker Backlog" database (`collection://429a3332-9eb3-8011-ac0b-000b06c099ef`). Never use the claude.ai Notion connector, never touch other backlogs, and don't use the Notion search.
 - **Secrets:** never print values from `.env.local` or Vercel. The repo is public, so commits must never contain a project ref, test credentials or real e-mail addresses.
 - Don't touch the Supabase project "digital-age db".
 - Never bypass Vercel Deployment Protection.
