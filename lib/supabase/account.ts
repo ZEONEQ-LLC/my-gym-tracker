@@ -19,6 +19,12 @@ export async function deleteOwnAccount(): Promise<void> {
         : "Löschen hat nicht geklappt. Bitte nochmals versuchen.",
     );
   }
-  // The server-side session is gone with the user; only clear local cookies.
-  await supabase.auth.signOut({ scope: "local" });
+  // The account is gone at this point, so nothing below may report a failure.
+  // The server-side session went with the user; only clear local cookies. If
+  // that fails, the proxy's getUser() finds no user and redirects to /login.
+  try {
+    await supabase.auth.signOut({ scope: "local" });
+  } catch {
+    // ignore
+  }
 }

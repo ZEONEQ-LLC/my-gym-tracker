@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(10);
+select plan(16);
 
 insert into auth.users (id, email, aud, role)
 values
@@ -23,6 +23,21 @@ values
 
 select function_privs_are('public', 'delete_own_account', array[]::text[], 'anon', array[]::text[],
   'anon may not execute delete_own_account');
+
+select function_privs_are('public', 'delete_own_account', array[]::text[], 'authenticated', array['EXECUTE'],
+  'signed-in users may execute delete_own_account');
+
+-- The auth rows of a user go with it (checked on the foreign keys, so the test
+-- does not depend on the column set of the local auth version).
+select ok(exists(select 1 from pg_constraint where contype = 'f' and confdeltype = 'c'
+    and conrelid = 'auth.sessions'::regclass and confrelid = 'auth.users'::regclass),
+  'sessions are deleted with the user');
+select ok(exists(select 1 from pg_constraint where contype = 'f' and confdeltype = 'c'
+    and conrelid = 'auth.identities'::regclass and confrelid = 'auth.users'::regclass),
+  'identities are deleted with the user');
+select ok(exists(select 1 from pg_constraint where contype = 'f' and confdeltype = 'c'
+    and conrelid = 'auth.refresh_tokens'::regclass and confrelid = 'auth.sessions'::regclass),
+  'refresh tokens are deleted with their session');
 
 -- Signed out: no execute right.
 set local role anon;
@@ -50,6 +65,10 @@ select is((select count(*)::int from public.exercises where user_id = '11111111-
 select is((select count(*)::int from public.history_entries where user_id = '11111111-1111-1111-1111-111111111111'), 0,
   'Anna''s trainings are gone');
 
+select is((select count(*)::int from auth.users where id = '22222222-2222-2222-2222-222222222222'), 1,
+  'Ben''s auth user is untouched');
+select is((select count(*)::int from public.profiles where user_id = '22222222-2222-2222-2222-222222222222'), 1,
+  'Ben''s profile is untouched');
 select is((select count(*)::int from public.exercises where user_id = '22222222-2222-2222-2222-222222222222'), 1,
   'Ben''s exercise is untouched');
 select is((select count(*)::int from public.history_entries where user_id = '22222222-2222-2222-2222-222222222222'), 1,

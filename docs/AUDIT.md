@@ -71,14 +71,15 @@ Regel 4 (was buchhalterisch relevant ist, bleibt unveränderbar) ist **nicht anw
 
 | Befund | Stand |
 |---|---|
-| 4 Region `fra1` | PR #15 |
+| 4 Region `fra1` | erledigt (#15) |
 | 7 Regeln für Claude Code, Connectors aus, Agenten | erledigt (#10) |
 | 8 Baseline-Migration | erledigt (#14) |
 | 9 RLS-Tests (28 pgTAP-Checks in CI) | erledigt (#14); Advisors offen (Frage 6) |
 | 12 CI | erledigt (#13); Status-Check im Ruleset offen (A) |
 | 18 `settings.local.json`, `.env.example` | erledigt (#11) |
 | 22 Security-Header | erledigt (#12); CSP folgt separat |
-| 1, 13 Registrierung absichern, Datenschutz | geplant; Supabase und Resend durch A, Code durch CC |
+| 13 Datenschutz, Impressum, Konto löschen | Code in PR #19. Offen durch A: Angaben in Vercel setzen (`LEGAL_*`), SQL ausführen, Texte freigeben |
+| 1 Registrierung absichern | geplant; Supabase und Resend durch A, Code durch CC |
 
 ## Fragen an A-Lee (nur im Dashboard sichtbar)
 

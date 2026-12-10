@@ -8,6 +8,10 @@
 -- the caller cannot name another user. search_path is empty so nothing can be
 -- shadowed; every name is schema-qualified.
 --
+-- Exception to "no security definer functions in public": PostgREST only
+-- exposes `public`, and the alternative (a server route with the service-role
+-- key) is the bigger risk. Approved by the owner on 10.12.2026.
+--
 -- Idempotent: safe to run again in the SQL editor.
 
 create or replace function public.delete_own_account()
