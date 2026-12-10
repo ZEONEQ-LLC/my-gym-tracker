@@ -2,6 +2,7 @@
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { ArchiveActions } from "@/components/exercise/archive-actions";
 import { NumberField, TextArea, TextField } from "@/components/ui/fields";
 import { CloseIcon, PlusIcon } from "@/components/ui/icons";
 import { SectionLabel } from "@/components/ui/primitives";
@@ -134,6 +135,16 @@ function EditForm({ exercise, variantKey }: { exercise: Exercise; variantKey: st
         <div className="mt-5">
           <SectionLabel className="mb-2">Zu beachten</SectionLabel>
           <TextArea placeholder="Optionale Notiz …" value={draft.note} onChange={(e) => setDraft((d) => ({ ...d, note: e.target.value }))} />
+        </div>
+
+        <div className="mt-8">
+          <SectionLabel className="mb-2">Übung</SectionLabel>
+          <ArchiveActions
+            exercise={exercise}
+            onDone={(outcome) => {
+              if (outcome !== "restored") router.replace("/");
+            }}
+          />
         </div>
       </div>
 

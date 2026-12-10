@@ -29,6 +29,43 @@ export function groupOrder(exercises: Exercise[]): string[] {
   return order;
 }
 
+// ---------- archive ----------
+
+export function isArchived(ex: Exercise): boolean {
+  return !!ex.archivedAt;
+}
+
+/** Exercises shown in the list. Archived ones stay in data (stats, Verlauf). */
+export function activeExercises(data: GymData): Exercise[] {
+  return data.exercises.filter((e) => !isArchived(e));
+}
+
+export type ArchivedCardVM = {
+  id: string;
+  name: string;
+  group: string;
+  photo: string | null;
+  sub: string;
+};
+
+/** Archive screen: most recently archived first. */
+export function vmArchive(data: GymData): ArchivedCardVM[] {
+  return data.exercises
+    .filter(isArchived)
+    .slice()
+    .sort((a, b) => ((a.archivedAt ?? "") < (b.archivedAt ?? "") ? 1 : -1))
+    .map((d) => {
+      const n = (d.history || []).length;
+      return {
+        id: d.id,
+        name: d.name,
+        group: d.group,
+        photo: d.photo || null,
+        sub: n === 0 ? "Keine Trainings" : n === 1 ? "1 Training" : n + " Trainings",
+      };
+    });
+}
+
 // ---------- exercise list (Übungen) ----------
 
 export type ListCardVM = {
@@ -57,8 +94,9 @@ export function vmGroups(data: GymData, search: string): ListGroupVM[] {
   const q = search.trim().toLowerCase();
   const today = todayISO();
   const res: ListGroupVM[] = [];
-  for (const g of groupOrder(data.exercises)) {
-    const items: ListCardVM[] = data.exercises
+  const active = activeExercises(data);
+  for (const g of groupOrder(active)) {
+    const items: ListCardVM[] = active
       .filter((d) => d.group === g && (!q || d.name.toLowerCase().includes(q)))
       .map((d) => {
         const hist = (d.history || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));

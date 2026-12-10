@@ -25,6 +25,9 @@ export type Exercise = {
   // keyed by variant name (or 'default') → { paramName: value }
   settings: Record<string, Record<string, string>>;
   note: string; // "Zu beachten"
+  /** ISO timestamp when archived; null/absent = active. Archived exercises are
+   *  hidden from the list but their history keeps counting in stats. */
+  archivedAt?: string | null;
   history: HistoryEntry[];
 };
 

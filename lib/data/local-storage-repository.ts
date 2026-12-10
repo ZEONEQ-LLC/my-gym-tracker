@@ -55,6 +55,14 @@ export class LocalStorageRepository implements GymRepository {
     });
   }
 
+  async setExerciseArchived(_userId: string, exerciseId: string, archived: boolean): Promise<GymData> {
+    const data = read();
+    const exercises = data.exercises.map((e) =>
+      e.id === exerciseId ? { ...e, archivedAt: archived ? new Date().toISOString() : null } : e,
+    );
+    return write({ ...data, exercises });
+  }
+
   async addHistoryEntry(_userId: string, exerciseId: string, entry: HistoryEntry): Promise<GymData> {
     const data = read();
     const exercises = data.exercises.map((e) =>

@@ -51,6 +51,14 @@ export function useDeleteExercise() {
   return (id: string) => m.mutateAsync([id]);
 }
 
+export function useSetExerciseArchived() {
+  const userId = useUserId();
+  const m = useGymMutation(userId, (id: string, archived: boolean) =>
+    getRepository().setExerciseArchived(userId as string, id, archived),
+  );
+  return (id: string, archived: boolean) => m.mutateAsync([id, archived]);
+}
+
 export function useAddHistoryEntry() {
   const userId = useUserId();
   const m = useGymMutation(userId, (exId: string, entry: HistoryEntry) =>

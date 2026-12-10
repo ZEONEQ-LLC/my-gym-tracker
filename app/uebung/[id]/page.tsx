@@ -11,15 +11,17 @@ import { Screen, ScreenHeader } from "@/components/ui/screen";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { CenteredNote, LoadError } from "@/components/ui/states";
 import { StickyCta } from "@/components/ui/sticky-cta";
-import { useGymData, useUpsertExercise } from "@/lib/data/hooks";
+import { useGymData, useSetExerciseArchived, useUpsertExercise } from "@/lib/data/hooks";
 import { keyFor } from "@/lib/domain/drafts";
-import { vmDetail } from "@/lib/domain/selectors";
+import { isArchived, vmDetail } from "@/lib/domain/selectors";
 
 export default function ExerciseDetailPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const { data, isPending, isError, isFetching, refetch } = useGymData();
   const upsertExercise = useUpsertExercise();
+  const setArchived = useSetExerciseArchived();
+  const [restoreError, setRestoreError] = useState<string | null>(null);
 
   const exercise = data?.exercises.find((e) => e.id === id);
   const [variant, setVariant] = useState<string | null>(null);
@@ -51,6 +53,16 @@ export default function ExerciseDetailPage() {
         <CenteredNote>Übung nicht gefunden.</CenteredNote>
       </Screen>
     );
+  }
+
+  const archived = isArchived(exercise);
+  async function restore() {
+    setRestoreError(null);
+    try {
+      await setArchived(exercise!.id, false);
+    } catch (e) {
+      setRestoreError(e instanceof Error ? e.message : "Zurückholen hat nicht geklappt.");
+    }
   }
 
   const editHref = `/uebung/${id}/einstellungen${vm.hasVariants ? `?v=${encodeURIComponent(key)}` : ""}`;
@@ -87,6 +99,14 @@ export default function ExerciseDetailPage() {
         <div className="mt-3">
           <Pill>Ziel · {vm.targetText}</Pill>
         </div>
+
+        {archived ? (
+          <div className="mt-4 rounded-[15px] bg-fill-2 px-4 py-3 fs-13.5 leading-snug text-ink-2" role="status">
+            <span className="font-bold text-ink">Archiviert.</span> Die Übung erscheint nicht in der Übersicht;
+            ihre Trainings zählen weiter im Verlauf und in der Statistik.
+            {restoreError ? <div className="mt-1 text-neg">{restoreError}</div> : null}
+          </div>
+        ) : null}
 
         {vm.hasVariants ? (
           <div className="mt-4">
@@ -194,11 +214,15 @@ export default function ExerciseDetailPage() {
         </div>
       </div>
 
-      <StickyCta onClick={() => router.push(logHref)}>
-        <span className="inline-flex items-center gap-2">
-          <PlusIcon size={15} /> Training eintragen
-        </span>
-      </StickyCta>
+      {archived ? (
+        <StickyCta onClick={restore}>Aus dem Archiv zurückholen</StickyCta>
+      ) : (
+        <StickyCta onClick={() => router.push(logHref)}>
+          <span className="inline-flex items-center gap-2">
+            <PlusIcon size={15} /> Training eintragen
+          </span>
+        </StickyCta>
+      )}
     </Screen>
   );
 }

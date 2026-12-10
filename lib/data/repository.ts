@@ -11,7 +11,11 @@ export interface GymRepository {
   /** Create or update an exercise (settings edits, photo, new exercise). */
   upsertExercise(userId: string, exercise: Exercise): Promise<GymData>;
 
+  /** Hard delete — only allowed while the exercise has no logged trainings. */
   deleteExercise(userId: string, exerciseId: string): Promise<GymData>;
+
+  /** Archive (hide from the list, keep history) or restore an exercise. */
+  setExerciseArchived(userId: string, exerciseId: string, archived: boolean): Promise<GymData>;
 
   /** Append a logged training session to an exercise. */
   addHistoryEntry(userId: string, exerciseId: string, entry: HistoryEntry): Promise<GymData>;
