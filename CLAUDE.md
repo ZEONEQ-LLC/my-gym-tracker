@@ -29,13 +29,13 @@ Three layers; components never touch storage directly:
 
 1. **`lib/domain/`** — pure, framework-free logic. No React, no storage.
    - `types.ts` — `Exercise`, `HistoryEntry`, `SetEntry`, `Profile`, `GymData`.
-   - `selectors.ts` — view-models (`vmGroups`, `vmDetail`, `vmProgress`, `vmRecent`, `vmEntry`) plus `topW`, `groupOrder`, `progressToday`, `isDoneToday`. All derived state (done-today, streaks, deltas, weekly consistency) is computed here, never stored. An exercise with variants is only done today once every variant was logged that day; until then the list card shows a `1/2` counter and quick-logs the first open variant.
+   - `selectors.ts` — view-models (`vmGroups`, `vmDetail`, `vmProgress`, `vmRecent`, `vmEntry`, `vmArchive`) plus `topW`, `groupOrder`, `progressToday`, `isDoneToday`. All derived state (done-today, streaks, deltas, weekly consistency) is computed here, never stored. An exercise with variants is only done today once every variant was logged that day; until then the list card shows a `1/2` counter and quick-logs the first open variant.
    - `drafts.ts` — form draft shapes + builders (`buildLogDraft` prefill rule, `buildEditDraft`), `keyFor` (falls back to the first variant for unknown variant names), `slugify`, `logHasValidSet`.
    - `date.ts` — local-ISO date helpers. `migrate.ts` — legacy blob migration (only used by the localStorage repo). `seed.ts` — 8 demo exercises (dev only).
 
 2. **`lib/data/`** — storage + React data access.
    - `repository.ts` — the async `GymRepository` interface. Every method takes `userId`; mutations return the full updated `GymData`.
-   - `supabase-repository.ts` — **the active implementation**. Maps snake_case ↔ camelCase, `category` ↔ `group`, `jsonb` for `settings`/`sets`. Mutations re-`load()` so the cache always holds a consistent snapshot. `upsertExercise` writes only the exercise row; history is owned by `addHistoryEntry` / `updateHistoryEntry` / `deleteHistoryEntry` (an update that matches no row throws).
+   - `supabase-repository.ts` — **the active implementation**. Maps snake_case ↔ camelCase, `category` ↔ `group`, `jsonb` for `settings`/`sets`. Mutations re-`load()` so the cache always holds a consistent snapshot. `upsertExercise` writes only the exercise row (never `archived_at`, so a settings save can't un-archive); archiving has its own `setExerciseArchived`. `deleteExercise` refuses exercises that have trainings — those are archived instead (`archivedAt` set: hidden from the list via `activeExercises`, still counted in Verlauf and Statistik). History is owned by `addHistoryEntry` / `updateHistoryEntry` / `deleteHistoryEntry` (an update that matches no row throws).
    - `local-storage-repository.ts` — kept as a reference implementation, not wired in.
    - `index.ts` — the factory (`getRepository`), the only place that picks the backend.
    - `hooks.ts` — TanStack Query hooks. One query `["gym", userId]` per user, disabled until a user is signed in; mutations write through the repo and `setQueryData` the returned `GymData`.
@@ -49,6 +49,7 @@ Three layers; components never touch storage directly:
    - `/login` — sign in / sign up. **The only public route** — never gate it, or users lock themselves out.
    - `/api/keepalive` — Supabase keep-alive for the Vercel cron. Excluded from the proxy matcher (the cron has no session) and guarded by `Authorization: Bearer $CRON_SECRET` instead; must stay a dynamic route so every call reaches Postgres.
    - `(shell)/` route group = tab shell with `BottomTabBar`: `/` (Übungen), `/verlauf`, `/profil` (includes logout).
+   - `/archiv` (outside the group, no tab bar): archived exercises with "Zurückholen". Linked from the bottom of the Übungen list when something is archived.
    - `uebung/` (outside the group, so **no tab bar**): `neu`, `[id]`, `[id]/eintragen`, `[id]/einstellungen`, `[id]/training/[entryId]` (one logged session; delete with inline confirm) and `[id]/training/[entryId]/bearbeiten` (edit it). Log and edit share `components/exercise/session-fields.tsx`; a variant switch re-prefills the sets when logging but keeps them when editing.
    - Navigation between list↔detail↔log uses `router.back()` so "return to where you came from" works without tracking it explicitly.
 

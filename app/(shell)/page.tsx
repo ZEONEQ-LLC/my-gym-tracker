@@ -8,7 +8,7 @@ import { PlusIcon, SearchIcon } from "@/components/ui/icons";
 import { SectionLabel } from "@/components/ui/primitives";
 import { CenteredNote, LoadError } from "@/components/ui/states";
 import { useGymData } from "@/lib/data/hooks";
-import { vmGroups } from "@/lib/domain/selectors";
+import { activeExercises, vmGroups } from "@/lib/domain/selectors";
 
 export default function ExercisesPage() {
   const { data, isPending, isError, isFetching, refetch } = useGymData();
@@ -18,7 +18,8 @@ export default function ExercisesPage() {
 
   const greeting = data?.profile.name ? `Hoi, ${data.profile.name}` : "Hoi!";
   const goal = data?.profile.goal || "Kraftaufbau & Rücken stabilisieren";
-  const hasExercises = !!data && data.exercises.length > 0;
+  const hasExercises = !!data && activeExercises(data).length > 0;
+  const archivedCount = data ? data.exercises.length - activeExercises(data).length : 0;
 
   return (
     <div className="animate-in">
@@ -54,6 +55,7 @@ export default function ExercisesPage() {
             </div>
           </CenteredNote>
           <NewExerciseButton />
+          <ArchiveLink count={archivedCount} />
         </div>
       ) : (
         <>
@@ -71,9 +73,19 @@ export default function ExercisesPage() {
             <CenteredNote>Keine Übung gefunden.</CenteredNote>
           ) : null}
           <NewExerciseButton />
+          <ArchiveLink count={archivedCount} />
         </>
       )}
     </div>
+  );
+}
+
+function ArchiveLink({ count }: { count: number }) {
+  if (!count) return null;
+  return (
+    <Link href="/archiv" className="mt-3 block py-2 text-center fs-13.5 font-semibold text-ink-2">
+      Archiv · {count} {count === 1 ? "Übung" : "Übungen"}
+    </Link>
   );
 }
 

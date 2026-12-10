@@ -26,6 +26,7 @@ type ExerciseRow = {
   target_reps: number;
   settings: Record<string, Record<string, string>> | null;
   note: string | null;
+  archived_at?: string | null;
   created_at?: string;
 };
 
@@ -68,10 +69,13 @@ function rowToExercise(r: ExerciseRow, history: HistoryEntry[]): Exercise {
     targetReps: r.target_reps,
     settings: r.settings ?? {},
     note: r.note ?? "",
+    archivedAt: r.archived_at ?? null,
     history,
   };
 }
 
+// archived_at is deliberately not written here: archiving has its own method,
+// so a settings save can never un-archive an exercise by accident.
 function exerciseToRow(userId: string, ex: Exercise): ExerciseRow {
   return {
     user_id: userId,
@@ -154,13 +158,40 @@ export class SupabaseRepository implements GymRepository {
 
   async deleteExercise(userId: string, exerciseId: string): Promise<GymData> {
     const supabase = this.client();
-    // history rows cascade via the composite FK on delete.
+    // Guard: exercises with trainings are archived, never deleted (their
+    // history would cascade away). The UI only offers delete when empty.
+    const { count, error: countError } = await supabase
+      .from("history_entries")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("exercise_id", exerciseId);
+    if (countError) throw countError;
+    if (count) throw new Error("Übungen mit Trainings lassen sich nur archivieren.");
     const { error } = await supabase
       .from("exercises")
       .delete()
       .eq("user_id", userId)
       .eq("id", exerciseId);
     if (error) throw error;
+    return this.load(userId);
+  }
+
+  async setExerciseArchived(userId: string, exerciseId: string, archived: boolean): Promise<GymData> {
+    const supabase = this.client();
+    const { data, error } = await supabase
+      .from("exercises")
+      .update({ archived_at: archived ? new Date().toISOString() : null })
+      .eq("user_id", userId)
+      .eq("id", exerciseId)
+      .select("id");
+    if (error) {
+      // Column missing = migration 20261210120000_exercise_archive.sql not applied yet.
+      if (error.code === "PGRST204" || /archived_at/.test(error.message)) {
+        throw new Error("Archivieren ist noch nicht eingerichtet (Datenbank-Update fehlt).");
+      }
+      throw error;
+    }
+    if (!data?.length) throw new Error("Übung nicht gefunden.");
     return this.load(userId);
   }
 
