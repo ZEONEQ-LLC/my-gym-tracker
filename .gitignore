@@ -30,3 +30,6 @@ next-env.d.ts
 
 # claude code (personal permissions)
 .claude/settings.local.json
+
+# Temporary copies when moving to the new container (contain tokens)
+.umzug-*

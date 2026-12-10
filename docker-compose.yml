@@ -1,0 +1,19 @@
+# Dev container: `docker compose up -d --build`, then `docker compose exec my-gym-tracker-box bash`.
+# Moving from the old container: see README «Container».
+name: my-gym-tracker
+services:
+  my-gym-tracker-box:
+    container_name: my-gym-tracker-box
+    build: { context: ./docker }
+    working_dir: /projekt
+    volumes:
+      - .:/projekt
+      - my-gym-tracker-home:/root   # logins and Claude memory survive a rebuild
+    environment: { IS_SANDBOX: "1" }
+    # Host ports: check they are free before the first start (README «Container»).
+    ports: ["3200:3000", "3201:3001"]
+    tty: true
+    stdin_open: true
+    restart: unless-stopped
+volumes:
+  my-gym-tracker-home:
