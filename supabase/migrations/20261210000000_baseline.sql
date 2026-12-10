@@ -1,5 +1,5 @@
 -- ============================================================================
--- Gym Tracker — Supabase schema
+-- Gym Tracker — baseline migration (schema as of 2026-12-10)
 -- ============================================================================
 -- Translates lib/domain/types.ts (Exercise, HistoryEntry, Profile) into Postgres.
 --
@@ -17,7 +17,9 @@
 -- history_entries, so deleting an exercise cascades its history. Every table
 -- carries user_id uuid references auth.users for RLS.
 --
--- Run this once in the Supabase SQL editor.
+-- Formerly supabase/schema.sql, applied by hand in the SQL editor. Idempotent,
+-- so re-running it against production changes nothing. Every later schema
+-- change is a new file in supabase/migrations/.
 -- ============================================================================
 
 -- ---------------------------------------------------------------------------
