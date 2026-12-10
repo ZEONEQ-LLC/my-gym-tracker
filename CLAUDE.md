@@ -74,6 +74,62 @@ Three layers; components never touch storage directly:
 - Workflow: feature branch → PR → squash merge. Don't push to `main` directly. GitHub auto-deletes merged branches.
 - **Supabase free tier pauses after 7 days of inactivity.** `vercel.json` schedules a daily Vercel Cron (Hobby plan: max once per day) hitting `/api/keepalive`, which runs one `count` query. It only runs on the Production deployment and only works if `CRON_SECRET` is set in Vercel Production (otherwise every call is a 401 and the project will pause).
 
+## Autonomy and escalation
+
+The owner runs several projects in parallel and wants as little back-and-forth as possible. Work through the backlog and `docs/AUDIT.md` on your own; interrupt only for what only the owner can do.
+
+**Decide yourself:**
+- architecture within the existing three layers;
+- implementation, refactorings and tests;
+- dependency bumps for patch and minor versions;
+- fixing lint, type and build errors;
+- order of work, one PR per topic.
+
+Record non-obvious decisions in the PR description.
+
+**Escalate to the owner only for:**
+- accounts, plans and billing;
+- dashboard settings (Supabase, Vercel, GitHub settings);
+- secrets;
+- running SQL against Supabase (the owner runs it);
+- product or business decisions with no sensible default;
+- changing or deleting existing user data.
+
+**When blocked:** note the question with a recommendation, continue with the next item, and send all questions together at the end of the work block, not one at a time. Also put each question in the backlog as "Frage an A-Lee: …" with Belongs to = `Me`.
+
+**Work loop per item:**
+1. Plan. Use `architekt` for schema or cross-layer changes.
+2. Implement.
+3. Run `npm run lint`, `npm run typecheck` and `npm run build`.
+4. Verify in the running app with `tester`.
+5. Review with `reviewer-code`, and with `reviewer-sicherheit` when auth, RLS, the proxy, `app/api`, `supabase/` or env vars are touched.
+6. Fix the findings.
+7. Open the PR.
+8. Update the backlog with `notion-pfleger`.
+
+At the end of a work block, give one short report: what was built, what is open, and which questions there are.
+
+**Subagents** (`.claude/agents/`) have their model and effort fixed in their front matter:
+
+| Agent | Model | Effort |
+|---|---|---|
+| `architekt` | Opus | high |
+| `reviewer-sicherheit` | Opus | high |
+| `reviewer-code` | Sonnet | medium |
+| `tester` | Sonnet | medium |
+| `notion-pfleger` | Haiku | low |
+
+Main session: Opus, medium effort. Use xhigh or max only after two failed attempts. Never use Fable without the owner's approval.
+
+## Hard limits
+
+- **Claude Code never merges a pull request**, not even with `gh`. The owner merges, so give the merge order when PRs depend on each other. The skill's "Claude merges until the Stichtag" does not apply: the Stichtag has partly passed (real personal data, see `docs/AUDIT.md`), and there is no CI yet.
+- **topinserate.ch is off-limits on every platform**: the GitHub repo, the Vercel projects `topinserate-*`, the Supabase organisation bazaarX and the Notion workspace "Ali's Workspace". Don't read or change any of it, not even in an audit, unless the owner explicitly asks.
+- **Notion:** use only the plugin server `plugin:product-management:notion`, authenticated for the workspace Zeoneq (check with `notion-get-self` before writing), and only the "my-gym-tracker Backlog" database (`collection://429a3332-9eb3-8011-ac0b-000b06c099ef`). Never use the claude.ai Notion connector, never touch other backlogs, and don't use the Notion search.
+- **Secrets:** never print values from `.env.local` or Vercel. The repo is public, so commits must never contain a project ref, test credentials or real e-mail addresses.
+- Don't touch the Supabase project "digital-age db".
+- Never bypass Vercel Deployment Protection.
+
 ## Version constraints (as of Nov 2026)
 
 - **Next.js docs ship with the package:** `node_modules/next/dist/docs/` matches the installed version — check it before relying on memory for Next APIs. `AGENTS.md` is a managed file that `next dev` writes when it detects an AI agent (disable with `agentRules: false` in `next.config`); keep it committed.
