@@ -27,6 +27,7 @@ export function OperatorBlock({ op }: { op: LegalOperator | null }) {
       <span className="block">
         E-Mail: <OperatorEmail op={op} />
       </span>
+      {op.representative ? <span className="block">Vertreten durch: {op.representative}</span> : null}
       {op.uid ? <span className="block">UID: {op.uid}</span> : null}
     </address>
   );
