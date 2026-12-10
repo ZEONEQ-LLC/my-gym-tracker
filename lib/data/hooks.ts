@@ -59,6 +59,23 @@ export function useSetExerciseArchived() {
   return (id: string, archived: boolean) => m.mutateAsync([id, archived]);
 }
 
+export function useRenameVariant() {
+  const userId = useUserId();
+  const m = useGymMutation(userId, (updated: Exercise, from: string, to: string) =>
+    getRepository().renameVariant(userId as string, updated, from, to),
+  );
+  return (updated: Exercise, from: string, to: string) => m.mutateAsync([updated, from, to]);
+}
+
+export function useSplitVariant() {
+  const userId = useUserId();
+  const m = useGymMutation(userId, (original: Exercise, created: Exercise, variant: string) =>
+    getRepository().splitVariant(userId as string, original, created, variant),
+  );
+  return (original: Exercise, created: Exercise, variant: string) =>
+    m.mutateAsync([original, created, variant]);
+}
+
 export function useAddHistoryEntry() {
   const userId = useUserId();
   const m = useGymMutation(userId, (exId: string, entry: HistoryEntry) =>

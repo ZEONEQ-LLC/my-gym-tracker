@@ -12,6 +12,7 @@ import { CenteredNote, LoadError } from "@/components/ui/states";
 import { StickyCta } from "@/components/ui/sticky-cta";
 import { useGymData, useUpdateHistoryEntry } from "@/lib/data/hooks";
 import { buildEntryDraft, keyFor, logHasValidSet, parseLogSets, type LogDraft } from "@/lib/domain/drafts";
+import { variantOptionsForEntry } from "@/lib/domain/variants";
 import type { Exercise, HistoryEntry } from "@/lib/domain/types";
 
 export default function EditTrainingPage() {
@@ -39,7 +40,11 @@ export default function EditTrainingPage() {
 function EditTrainingForm({ exercise, entry }: { exercise: Exercise; entry: HistoryEntry }) {
   const router = useRouter();
   const updateEntry = useUpdateHistoryEntry();
-  const [variantKey, setVariantKey] = useState(() => keyFor(exercise, entry.variant));
+  // Archived variants stay selectable for their own trainings (see variantOptionsForEntry).
+  const variantOptions = variantOptionsForEntry(exercise, entry.variant);
+  const [variantKey, setVariantKey] = useState(() =>
+    variantOptions?.includes(entry.variant) ? entry.variant : keyFor(exercise, entry.variant),
+  );
   const [draft, setDraft] = useState<LogDraft>(() => buildEntryDraft(entry));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +78,7 @@ function EditTrainingForm({ exercise, entry }: { exercise: Exercise; entry: Hist
 
       <div className="no-scrollbar flex-1 px-[22px] pt-2" style={{ paddingBottom: 110 }}>
         <SessionFields
-          variants={exercise.variants}
+          variants={variantOptions}
           variantKey={variantKey}
           onVariantChange={setVariantKey}
           draft={draft}

@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ArchiveActions } from "@/components/exercise/archive-actions";
 import { NumberField, TextArea, TextField } from "@/components/ui/fields";
-import { CloseIcon, PlusIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, CloseIcon, PlusIcon } from "@/components/ui/icons";
 import { SectionLabel } from "@/components/ui/primitives";
 import { Screen, ScreenHeader } from "@/components/ui/screen";
 import { CenteredNote, LoadError } from "@/components/ui/states";
@@ -136,6 +137,22 @@ function EditForm({ exercise, variantKey }: { exercise: Exercise; variantKey: st
           <SectionLabel className="mb-2">Zu beachten</SectionLabel>
           <TextArea placeholder="Optionale Notiz …" value={draft.note} onChange={(e) => setDraft((d) => ({ ...d, note: e.target.value }))} />
         </div>
+
+        {exercise.variants ? (
+          <div className="mt-8">
+            <SectionLabel className="mb-2">Varianten</SectionLabel>
+            <Link
+              href={`/uebung/${exercise.id}/varianten`}
+              className="flex h-[50px] items-center justify-between rounded-[13px] border border-line bg-surface px-4 fs-14 font-bold text-ink"
+            >
+              <span className="shrink-0">Varianten verwalten</span>
+              <span className="ml-3 flex min-w-0 items-center gap-1 fs-13 font-medium text-muted">
+                <span className="truncate">{exercise.variants.join(", ")}</span>
+                <ChevronRightIcon size={15} />
+              </span>
+            </Link>
+          </div>
+        ) : null}
 
         <div className="mt-8">
           <SectionLabel className="mb-2">Übung</SectionLabel>

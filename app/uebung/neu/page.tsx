@@ -10,7 +10,8 @@ import { Screen, ScreenHeader } from "@/components/ui/screen";
 import { LoadError } from "@/components/ui/states";
 import { StickyCta } from "@/components/ui/sticky-cta";
 import { useGymData, useUpsertExercise } from "@/lib/data/hooks";
-import { newExerciseDraft, slugify } from "@/lib/domain/drafts";
+import { newExerciseDraft } from "@/lib/domain/drafts";
+import { cleanVariantNames, uniqueExerciseId } from "@/lib/domain/variants";
 import { groupOrder } from "@/lib/domain/selectors";
 import { DEFAULT_TARGET_REPS, DEFAULT_TARGET_SETS, Exercise } from "@/lib/domain/types";
 
@@ -37,9 +38,7 @@ export default function NewExercisePage() {
     const name = draft.name.trim();
     if (!name || !data) return;
     const group = draft.customGroup.trim() || draft.group || groups[0] || "Weitere";
-    const variants = draft.useVariants
-      ? draft.variantRows.map((v) => v.name.trim()).filter(Boolean)
-      : [];
+    const variants = draft.useVariants ? cleanVariantNames(draft.variantRows.map((v) => v.name)) : [];
     const paramObj: Record<string, string> = {};
     draft.paramRows.forEach((r) => {
       const n = r.name.trim();
@@ -49,10 +48,7 @@ export default function NewExercisePage() {
     if (variants.length) variants.forEach((v) => (settings[v] = { ...paramObj }));
     else settings.default = paramObj;
 
-    let id = slugify(name);
-    if (data.exercises.some((e) => e.id === id)) {
-      id = id + "-" + Date.now().toString(36).slice(-4);
-    }
+    const id = uniqueExerciseId(name, data.exercises);
 
     const exercise: Exercise = {
       id,
