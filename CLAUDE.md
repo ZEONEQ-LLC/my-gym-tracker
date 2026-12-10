@@ -17,7 +17,7 @@ npm run lint       # eslint . (flat config — Next 16 removed `next lint`)
 npm run typecheck  # tsc --noEmit
 ```
 
-Requires `.env.local` (copy `.env.example`) with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (gitignored). Without them the proxy throws on every request. `CRON_SECRET` is only needed to call `/api/keepalive` (never print its value).
+Requires `.env.local` (copy `.env.example`) with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` as fallback; gitignored). Without them the proxy throws on every request. `CRON_SECRET` is only needed to call `/api/keepalive` (never print its value).
 
 There is **no unit-test suite**. CI (`.github/workflows/ci.yml`) runs lint, typecheck and build on every PR and on `main`, with placeholder Supabase values. Verify changes by running the app in a browser: data lives in Supabase and is fetched client-side, so behaviour only exists at runtime. Playwright is a devDependency for this — load the browser once (`npx playwright install chromium`, system deps via `npx playwright install-deps chromium`), start the dev server, and drive the running app with a throwaway script kept outside the repo. Wait for hydration (`waitUntil: "networkidle"`) before typing into forms, or React resets the controlled inputs. Don't add a test runner or "verify by importing selectors" — go through the real UI. Browser verification needs a Supabase account; prefer reusing an existing test account over signing up new users (ask the user for credentials).
 
@@ -42,6 +42,7 @@ Three layers; components never touch storage directly:
    - `hooks.ts` — TanStack Query hooks. One query `["gym", userId]` per user, disabled until a user is signed in; mutations write through the repo and `setQueryData` the returned `GymData`.
 
 3. **`lib/supabase/`** — auth plumbing (current `@supabase/ssr` App Router pattern).
+   - `env.ts` — the one place that reads URL and key (publishable key, falling back to the legacy anon key; a `sb_secret_` value fails the build).
    - `client.ts` / `server.ts` — browser and server clients.
    - `proxy.ts` — `updateSession`: refreshes the session and gates routes; called from the root `proxy.ts` (Next 16's replacement for `middleware.ts`, runs on Node). `AUTH_PATHS` (`/login`) are for signed-out users only; `OPEN_PATHS` (`/impressum`, `/datenschutz`) are reachable either way. Exact path match, everything else is gated.
    - `account.ts` — `deleteOwnAccount()`: calls the `delete_own_account()` function (deletes the auth user; all tables cascade) and signs out locally. Kept out of `GymRepository` because it acts on the auth user, not on `GymData`. The function is the one approved `security definer` function in `public` (owner, 10.12.2026); don't add more without asking.
