@@ -39,6 +39,20 @@ npm run icons      # App-Icons neu erzeugen (scripts/generate-icons.mjs)
 2. **Schema** einmalig im Supabase SQL-Editor ausführen: die Dateien in `supabase/migrations/` der Reihe nach (Tabellen, RLS-Policies, Trigger für das Profil bei Registrierung). Die Skripte sind idempotent und dürfen wiederholt laufen.
 3. **Supabase Auth:** „Confirm email" ist ausgeschaltet → eine Registrierung meldet direkt an.
 
+## Container
+
+Entwickelt wird in einem Docker-Container unter OrbStack. `docker/Dockerfile` und `docker-compose.yml` beschreiben ihn reproduzierbar: Node 26 (gleich wie `engines` und die CI), gh, Vercel CLI, psql, die Systembibliotheken für Playwright und Claude Code. Der Container heisst `my-gym-tracker-box`. `/root` liegt im Volume `my-gym-tracker-home`, damit Logins und das Memory von Claude Code einen Neubau überstehen.
+
+**Umzug aus dem bisherigen Container** (einmalig, auf dem Mac im Projektordner; `ALT` ist der Name des bisherigen Containers, siehe `docker ps`):
+
+1. Ports prüfen: `docker inspect -f '{{.Name}} {{.HostConfig.PortBindings}}' $(docker ps -aq) | grep -E "3200|3201" || echo frei`. Sind sie belegt, in `docker-compose.yml` andere wählen.
+2. Logins und Memory sichern: `docker cp ALT:/root/.claude ./.umzug-claude && docker cp ALT:/root/.config/gh ./.umzug-gh && docker cp ALT:/root/.gitconfig ./.umzug-gitconfig`
+3. Neuen Container bauen und starten: `docker compose up -d --build`
+4. Zurückspielen: `docker cp ./.umzug-claude/. my-gym-tracker-box:/root/.claude && docker exec my-gym-tracker-box mkdir -p /root/.config && docker cp ./.umzug-gh my-gym-tracker-box:/root/.config/gh && docker cp ./.umzug-gitconfig my-gym-tracker-box:/root/.gitconfig`
+5. Prüfen: `docker compose exec my-gym-tracker-box bash`, dann `node -v` (v26), `gh auth status`, `claude`. Danach die Sicherungen `./.umzug-*` löschen (sie enthalten Tokens) und den alten Container stoppen.
+
+Die App ist danach unter `http://localhost:3200` erreichbar (Dev-Server mit `npm run dev -- -H 0.0.0.0`).
+
 ## Lokal testen
 
 - **OrbStack:** Server mit `npm run dev -- -H 0.0.0.0` starten, dann im Host-Browser `http://my-gym-tracker.orb.local:3000` (oder via Port-Forwarding `http://localhost:3000`).

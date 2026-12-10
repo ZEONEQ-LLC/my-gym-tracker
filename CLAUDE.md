@@ -21,7 +21,7 @@ Requires `.env.local` (copy `.env.example`) with `NEXT_PUBLIC_SUPABASE_URL` and 
 
 There is **no unit-test suite**. CI (`.github/workflows/ci.yml`) runs lint, typecheck and build on every PR and on `main`, with placeholder Supabase values. Verify changes by running the app in a browser: data lives in Supabase and is fetched client-side, so behaviour only exists at runtime. Playwright is a devDependency for this — load the browser once (`npx playwright install chromium`, system deps via `npx playwright install-deps chromium`), start the dev server, and drive the running app with a throwaway script kept outside the repo. Wait for hydration (`waitUntil: "networkidle"`) before typing into forms, or React resets the controlled inputs. Don't add a test runner or "verify by importing selectors" — go through the real UI. Browser verification needs a Supabase account; prefer reusing an existing test account over signing up new users (ask the user for credentials).
 
-When running in OrbStack, start with `npm run dev -- -H 0.0.0.0` so the host can reach it at `http://my-gym-tracker.orb.local:3000` (or `http://localhost:3000` via port-forward).
+When running in OrbStack, start with `npm run dev -- -H 0.0.0.0` so the host can reach it at `http://my-gym-tracker.orb.local:3000` (or `http://localhost:3000` via port-forward). The reproducible container is `docker/Dockerfile` + `docker-compose.yml` (`my-gym-tracker-box`, host port 3200, `/root` in a volume); README «Container» describes the move from the old one.
 
 ## Architecture
 
@@ -145,6 +145,7 @@ Main session: Opus, medium effort. Use xhigh or max only after two failed attemp
 
 - **Next.js docs ship with the package:** `node_modules/next/dist/docs/` matches the installed version — check it before relying on memory for Next APIs. `AGENTS.md` is a managed file that `next dev` writes when it detects an AI agent (disable with `agentRules: false` in `next.config`); keep it committed.
 
+- **Node 26 (current LTS) everywhere:** `engines` `26.x` (Vercel uses it), the CI and `docker/Dockerfile`. Until the owner has moved to the new container, the local one still runs Node 24; npm only warns.
 - **TypeScript stays on 6.x:** `typescript-eslint` (peer `<6.1.0`) crashes on TS 7, even though `next build` and `tsc` work with it.
 - **ESLint stays on 9.x:** `eslint-config-next`'s bundled `eslint-plugin-react`, `-import` and `-jsx-a11y` only declare support up to ESLint 9.
 - **`npm audit`:** production deps are clean; the remaining moderate findings are dev-only (`typescript-eslint` → `minimatch@10`) with no upstream fix yet. Don't force them with `overrides`.
