@@ -1,6 +1,6 @@
 # Audit: my-gym-tracker
 
-Stand: 10.12.2026. Massstab ist der Skill «projekt-umgebung-aufsetzen», Abschnitt «Audit bestehender Projekte». Als Soll dienen seine Schritte 0–8, die vier Regeln ab Tag 1 und die Checkliste «Härtung am Stichtag».
+Stand: 10.12.2026, mit Entscheiden von A-Lee vom selben Tag. Massstab ist der Skill «projekt-umgebung-aufsetzen», Abschnitt «Audit bestehender Projekte». Als Soll dienen seine Schritte 0–8, die vier Regeln ab Tag 1 und die Checkliste «Härtung am Stichtag».
 
 Geprüft wurde nur lesend:
 - Code, Git-Historie und GitHub-API.
@@ -19,17 +19,20 @@ Kürzel bei «Wer»: **A** = A-Lee, Dashboard oder Konto; **CC** = Claude Code, 
 | Erster echter Kunde | **Nein.** Es gibt keine zahlenden Nutzer. | Annahme; die Anzahl Konten ist unbekannt (Frage 1) |
 | Erste echte Personendaten | **Ja.** Der Betreiber nutzt die Produktion seit Juni 2026 mit eigener E-Mail und echten Trainingsdaten. Die Registrierung ist offen, Fremde können also jederzeit Konten anlegen. | `app/login/page.tsx` (`signUp`), `CLAUDE.md` (E-Mail-Bestätigung aus) |
 
-**Einstufung:** Nach der Definition im Skill ist der Stichtag vorbei, weil echte Personendaten vorliegen. Bisher sind es nur die eigenen, der Schutzbedarf ist also tief. Er wird hoch, sobald sich eine fremde Person registriert, und das ist heute ohne Kontrolle möglich. Deshalb steht das Schliessen der Registrierung an erster Stelle.
+**Einstufung:** Nach der Definition im Skill ist der Stichtag vorbei, weil echte Personendaten vorliegen. Bisher sind es nur die eigenen, der Schutzbedarf ist also tief. A-Lee hat entschieden, die Registrierung offen zu lassen, weil die App für andere zugänglich werden soll. Damit wird der Stichtag hart, sobald sich die erste fremde Person registriert. Bis dahin müssen die Befunde 1 und 13 erledigt sein, also Bestätigung der E-Mail, eigener Mailversand, Datenschutz und Impressum.
 
-Danach genügt ein Teil der Härtung: Backups, zweiter Faktor, Region und Testdaten. Ein eigenes Produktionsprojekt mit Staging braucht es erst, wenn fremde Nutzer oder Kunden dazukommen.
+Vor den ersten fremden Nutzern gilt zudem die volle «Härtung am Stichtag»: Produktionsprojekt aus den Migrationen, Backups, zweiter Faktor, Region und keine Testdaten in der Produktion.
 
 ## Befunde (sortiert nach Risiko)
 
+Die Nummern bleiben stabil, weil PRs darauf verweisen. Befund 13 steht deshalb nach dem Entscheid zu Befund 1 weiter oben.
+
 | # | Bereich | Ist | Soll | Risiko | Aufwand | Wer |
 |---|---|---|---|---|---|---|
-| 1 | Supabase Auth | Jede Person kann sich registrieren. Die E-Mail-Bestätigung ist aus, beliebige Adressen werden also ungeprüft angenommen. `app/login/page.tsx`, `CLAUDE.md` | «Allow new users to sign up» aus, nur eingeladene Nutzer. Button «Registrieren» in der App ausblenden. | **Hoch:** fremde Personendaten ohne Kontrolle, der Stichtag wird unbemerkt hart | S | A (Schalter), CC (Button) |
+| 1 | Supabase Auth | Jede Person kann sich registrieren. Die E-Mail-Bestätigung ist aus, beliebige Adressen werden also ungeprüft angenommen. `app/login/page.tsx`, `CLAUDE.md`. **Entscheid A-Lee (10.12.2026): Die Registrierung bleibt offen, die App soll für andere zugänglich werden.** | Offene Registrierung, aber abgesichert: E-Mail-Bestätigung an; eigener Mailversand über Resend (Skill Schritt 7), weil der eingebaute Versand nur an Team-Mitglieder geht; Passwort-Mindestlänge; Schutz gegen Bots (CAPTCHA oder Rate Limits). Die App zeigt nach der Registrierung «Bestätige deine E-Mail» (der Code dafür existiert schon). | **Hoch:** ungeprüfte Adressen und Bot-Konten, fremde Personendaten ohne Vorbereitung | M | A (Supabase Auth, Resend, DNS), CC (Texte, Passwortregel, Bestätigungs-Route) |
 | 2 | Konten | Ob der zweite Faktor auf GitHub, Supabase, Vercel und Notion aktiv ist, lässt sich nicht prüfen. Auch die Pflicht dafür in der GitHub-Organisation ist mit dem Token nicht lesbar. | Zweiter Faktor auf jedem Konto, Pflicht in der Organisation | **Hoch, falls er fehlt** | S | A (Frage 2) |
 | 3 | Supabase: Backups und Plan | Das Projekt wurde über die Supabase-Integration von Vercel angelegt; die Variablen tragen deren Konfiguration. Der Plan ist vermutlich Gratis, darauf deutet der Keep-Alive-Cron hin. Backups und Region sind unbekannt. `vercel.json`, `app/api/keepalive/route.ts` | Backups geprüft. Ein Produkt mit echten Nutzern gehört in die Pro-Organisation der Firma (Skill Schritt 2). Für den Umzug aus dem Vercel Marketplace gilt eine eigene Anleitung. | **Hoch** für die eigenen Trainingsdaten, falls es keine Sicherung gibt | S–M | A (Frage 3) |
+| 13 | Datenschutz | Die App hat weder Datenschutzerklärung noch Impressum. | Beides vorhanden und bei der Registrierung verlinkt, bevor Fremde eingeladen werden (DSG). Dazu ein Weg, das eigene Konto samt Daten zu löschen. | **Hoch**, weil die Registrierung offen bleibt (Entscheid zu Befund 1) | S–M | A (Texte), CC (Seiten, Konto löschen) |
 | 4 | Vercel: Region | Functions laufen in **`iad1` (Washington, USA)**, gemessen am Production-Deployment vom 9.12.2026. `vercel.json` setzt keine Region. | `"regions": ["fra1"]` in `vercel.json` | **Mittel:** Jede Anfrage mit Personendaten läuft über die USA. Liegt die Datenbank in Europa, kommt zusätzliche Latenz dazu. | S | CC |
 | 5 | GitHub | Das Repository ist **öffentlich**. In der ganzen Historie liegen keine Schlüssel oder Passwörter. Werbe-Mails und Bot-Abfragen zeigen aber, dass es gelesen wird. | Private | **Mittel:** Aufbau, Schema und Schwachstellen sind öffentlich, auch diese Datei | S | A (Settings → Danger Zone). Vorher Frage 5 klären: Kann das Vercel-Team private Repos der Organisation deployen? |
 | 6 | GitHub | Für `main` gibt es kein Ruleset; `GET …/rulesets` liefert `[]`. | Ruleset nach Schritt 1: Löschen und Force-Push gesperrt, PR Pflicht, nur Squash, Bypass-Liste leer | **Mittel:** Direkte Pushes auf `main` sind möglich, auch mit dem Token des Containers. | S | A |
@@ -39,7 +42,6 @@ Danach genügt ein Teil der Härtung: Backups, zweiter Faktor, Region und Testda
 | 10 | Testdaten (Regel 3) | Im Produktivprojekt liegen ein E2E-Testkonto mit einer echten Gmail-Domain und Testübungen («E2E …»). | Erkennbar erfundene Daten (`…@example.com`), getrennt von echten Daten, vor dem Stichtag entfernt | **Mittel:** Die Adresse könnte einer realen Person gehören, und Test- und Echtdaten sind vermischt. | S–M | A (Konto im Dashboard), CC (Testübungen über die UI, sobald Löschen existiert) |
 | 11 | Vercel: Team und Plan | Das Projekt liegt in einem persönlichen Team des Kontos, nicht im Pro-Team aus dem Skill. Der Plan ist über die Verbindung nicht lesbar; frühere Sitzungen gingen von Hobby aus (Cron höchstens täglich, Logs etwa eine Stunde). | Pro-Team. Hobby ist nur für nicht-kommerzielle Nutzung erlaubt. | **Mittel**, sobald das Produkt kommerziell wird, vorher tief | S | A (Frage 5) |
 | 12 | Qualität | Es gibt keine CI (`.github/` fehlt) und keine Status-Checks. Lint und Typprüfung laufen nur lokal. | Workflow mit Lint, Typprüfung, Build und RLS-Tests. Danach Status-Checks im Ruleset. | **Mittel** | M | CC (Workflow), A (Ruleset) |
-| 13 | Datenschutz | Die App hat weder Datenschutzerklärung noch Impressum. | Vorhanden, sobald fremde Personen Zugang haben (DSG) | **Mittel**, solange Befund 1 offen ist, sonst tief | S–M | A (Texte), CC (Seite) |
 | 14 | Vercel: Variablen | Die Supabase-Integration hat in Production Geheimnisse abgelegt, die der Code nicht nutzt: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET`, `SUPABASE_SECRET_KEY`, `POSTGRES_PASSWORD`, `POSTGRES_URL*`. Sie sind als «sensitive» markiert, die Grep-Suche im Code findet keine Verwendung. | Nur Variablen, die die App braucht | **Niedrig bis mittel:** Ein Fehler in einer Function oder ein Teammitglied hätte Vollzugriff auf die Datenbank. | S | A (in Vercel entfernen, sofern die Integration es zulässt) |
 | 15 | Dependabot | Mit dem Token nicht lesbar (403). `npm audit --omit=dev` findet 0 Lücken. | Alerts und Security Updates an | **Niedrig bis mittel** | S | A (Frage 4) |
 | 16 | GitHub | Merge-Commit, Rebase und Squash sind alle erlaubt. Gemergte Branches werden automatisch gelöscht. | Nur «Allow squash merging» | **Niedrig** | S | A |
@@ -51,7 +53,7 @@ Danach genügt ein Teil der Härtung: Backups, zweiter Faktor, Region und Testda
 | 22 | HTTP-Header | `next.config.ts` setzt keine Security-Header wie `X-Frame-Options` oder `Referrer-Policy`. | Grundlegende Header | **Niedrig** | S | CC |
 | 23 | Supabase-Skill | Die Best Practices von Supabase fehlen im Repository. | `supabase-postgres-best-practices` als Kopie in `.claude/skills/`, auf einen Commit festgelegt. Die Sicherheits-Checkliste kurz in `CLAUDE.md`. | **Niedrig** | S | CC |
 
-Regel 4 (was buchhalterisch relevant ist, bleibt unveränderbar) ist **nicht anwendbar**, weil es keine Rechnungen gibt. Mail (Resend) ist ebenfalls **nicht anwendbar**: Die App verschickt keine E-Mails, solange die Bestätigung aus ist. Wird sie mit Befund 1 eingeschaltet, gilt Skill Schritt 7.
+Regel 4 (was buchhalterisch relevant ist, bleibt unveränderbar) ist **nicht anwendbar**, weil es keine Rechnungen gibt. Mail (Resend) wird mit Befund 1 nötig; dann gilt Skill Schritt 7.
 
 **Erfüllt:**
 - RLS auf allen Tabellen.
@@ -64,6 +66,19 @@ Regel 4 (was buchhalterisch relevant ist, bleibt unveränderbar) ist **nicht anw
 - Im Container liegen weder Secret Key noch DB-Passwort.
 - Vercel Standard Protection ist aktiv: Deployment-URLs sind geschützt, nur die Production-Domain ist öffentlich.
 - Next.js steht auf 16.x.
+
+## Stand der Umsetzung
+
+| Befund | Stand |
+|---|---|
+| 4 Region `fra1` | PR #15 |
+| 7 Regeln für Claude Code, Connectors aus, Agenten | erledigt (#10) |
+| 8 Baseline-Migration | erledigt (#14) |
+| 9 RLS-Tests (28 pgTAP-Checks in CI) | erledigt (#14); Advisors offen (Frage 6) |
+| 12 CI | erledigt (#13); Status-Check im Ruleset offen (A) |
+| 18 `settings.local.json`, `.env.example` | erledigt (#11) |
+| 22 Security-Header | erledigt (#12); CSP folgt separat |
+| 1, 13 Registrierung absichern, Datenschutz | geplant; Supabase und Resend durch A, Code durch CC |
 
 ## Fragen an A-Lee (nur im Dashboard sichtbar)
 
@@ -87,7 +102,7 @@ Regel 4 (was buchhalterisch relevant ist, bleibt unveränderbar) ist **nicht anw
 
 ## Vorgeschlagene Reihenfolge
 
-1. Befund 1: Registrierung schliessen.
+1. Vor der ersten fremden Person: Befunde 1 und 13, also Bestätigung der E-Mail, Resend, Datenschutz und Impressum.
 2. Fragen 1–3 beantworten. Danach ist klar, ob Backups oder ein Planwechsel dringlich sind.
 3. Befunde 2, 5, 6 und 16: GitHub-Einstellungen, danach Repository auf privat.
 4. Befund 7: Connectors abschalten, Regeln in `CLAUDE.md`, Notion-MCP für den Backlog.
