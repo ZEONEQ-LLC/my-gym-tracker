@@ -78,6 +78,9 @@ Regel 4 (was buchhalterisch relevant ist, bleibt unveränderbar) ist **nicht anw
 | 12 CI | erledigt (#13); Status-Check im Ruleset offen (A) |
 | 18 `settings.local.json`, `.env.example` | erledigt (#11) |
 | 22 Security-Header | erledigt (#12); CSP folgt separat |
+| 17 Node 26, Dockerfile und Compose | erledigt (#23); Umzug in den neuen Container durch A (optional) |
+| 19 Publishable Key | Code erledigt (#22, mit Rückfall); Variable in Vercel und `.env.local` durch A |
+| 23 Supabase-Skill und Checkliste | erledigt (#24) |
 | 13 Datenschutz, Impressum, Konto löschen | erledigt (#19, #20); Angaben in Vercel gesetzt, SQL ausgeführt, Löschen in der Produktion getestet. Offen: DPA Supabase und Region (A) |
 | 1 Registrierung absichern | geplant; Supabase und Resend durch A, Code durch CC |
 
