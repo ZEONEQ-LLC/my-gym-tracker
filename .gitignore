@@ -22,7 +22,11 @@ yarn-error.log*
 # env files
 .env*.local
 .env
+!.env.example
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# claude code (personal permissions)
+.claude/settings.local.json
