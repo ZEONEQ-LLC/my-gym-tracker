@@ -67,6 +67,19 @@ Regel 4 (was buchhalterisch relevant ist, bleibt unveränderbar) ist **nicht anw
 - Vercel Standard Protection ist aktiv: Deployment-URLs sind geschützt, nur die Production-Domain ist öffentlich.
 - Next.js steht auf 16.x.
 
+## Stand der Umsetzung
+
+| Befund | Stand |
+|---|---|
+| 4 Region `fra1` | PR #15 |
+| 7 Regeln für Claude Code, Connectors aus, Agenten | erledigt (#10) |
+| 8 Baseline-Migration | erledigt (#14) |
+| 9 RLS-Tests (28 pgTAP-Checks in CI) | erledigt (#14); Advisors offen (Frage 6) |
+| 12 CI | erledigt (#13); Status-Check im Ruleset offen (A) |
+| 18 `settings.local.json`, `.env.example` | erledigt (#11) |
+| 22 Security-Header | erledigt (#12); CSP folgt separat |
+| 1, 13 Registrierung absichern, Datenschutz | geplant; Supabase und Resend durch A, Code durch CC |
+
 ## Fragen an A-Lee (nur im Dashboard sichtbar)
 
 1. **Supabase → Authentication → Users:** Wie viele Konten gibt es, und gehört eines davon weder dir noch dem Testkonto? Davon hängt ab, ob der Stichtag schon hart ist.
