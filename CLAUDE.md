@@ -17,7 +17,7 @@ npm run lint       # eslint . (flat config — Next 16 removed `next lint`)
 npm run typecheck  # tsc --noEmit
 ```
 
-Requires `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (gitignored). Without them the proxy throws on every request. `CRON_SECRET` is only needed to call `/api/keepalive` (never print its value).
+Requires `.env.local` (copy `.env.example`) with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (gitignored). Without them the proxy throws on every request. `CRON_SECRET` is only needed to call `/api/keepalive` (never print its value).
 
 There is **no unit-test suite and no CI**. Verify changes by running the app in a browser: data lives in Supabase and is fetched client-side, so behaviour only exists at runtime. Playwright is a devDependency for this — load the browser once (`npx playwright install chromium`, system deps via `npx playwright install-deps chromium`), start the dev server, and drive the running app with a throwaway script kept outside the repo. Wait for hydration (`waitUntil: "networkidle"`) before typing into forms, or React resets the controlled inputs. Don't add a test runner or "verify by importing selectors" — go through the real UI. Browser verification needs a Supabase account; prefer reusing an existing test account over signing up new users (ask the user for credentials).
 
