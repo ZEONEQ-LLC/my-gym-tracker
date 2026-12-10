@@ -17,6 +17,15 @@ export interface GymRepository {
   /** Archive (hide from the list, keep history) or restore an exercise. */
   setExerciseArchived(userId: string, exerciseId: string, archived: boolean): Promise<GymData>;
 
+  /** Rename a variant: writes the updated exercise and moves its trainings to the new name. */
+  renameVariant(userId: string, updated: Exercise, from: string, to: string): Promise<GymData>;
+
+  /**
+   * «Als eigene Übung»: create `created`, move the variant's trainings to it
+   * (as its default variant) and write `original` without the variant.
+   */
+  splitVariant(userId: string, original: Exercise, created: Exercise, variant: string): Promise<GymData>;
+
   /** Append a logged training session to an exercise. */
   addHistoryEntry(userId: string, exerciseId: string, entry: HistoryEntry): Promise<GymData>;
 

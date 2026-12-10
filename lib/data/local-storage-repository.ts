@@ -6,7 +6,7 @@
 // inherently single-user/single-device, it is not used to scope the key today.
 
 import { migrate } from "@/lib/domain/migrate";
-import { emptyData, Exercise, GymData, HistoryEntry, Profile } from "@/lib/domain/types";
+import { DEFAULT_VARIANT, emptyData, Exercise, GymData, HistoryEntry, Profile } from "@/lib/domain/types";
 import { GymRepository } from "./repository";
 
 const STORAGE_KEY = "gymtracker_v1";
@@ -53,6 +53,27 @@ export class LocalStorageRepository implements GymRepository {
       ...data,
       exercises: data.exercises.filter((e) => e.id !== exerciseId),
     });
+  }
+
+  async renameVariant(_userId: string, updated: Exercise, from: string, to: string): Promise<GymData> {
+    const data = read();
+    const exercises = data.exercises.map((e) =>
+      e.id === updated.id
+        ? { ...updated, history: e.history.map((h) => (h.variant === from ? { ...h, variant: to } : h)) }
+        : e,
+    );
+    return write({ ...data, exercises });
+  }
+
+  async splitVariant(_userId: string, original: Exercise, created: Exercise, variant: string): Promise<GymData> {
+    const data = read();
+    const source = data.exercises.find((e) => e.id === original.id);
+    const moved = (source?.history || []).filter((h) => h.variant === variant);
+    const exercises = data.exercises.map((e) =>
+      e.id === original.id ? { ...original, history: e.history.filter((h) => h.variant !== variant) } : e,
+    );
+    exercises.push({ ...created, history: moved.map((h) => ({ ...h, variant: DEFAULT_VARIANT })) });
+    return write({ ...data, exercises });
   }
 
   async setExerciseArchived(_userId: string, exerciseId: string, archived: boolean): Promise<GymData> {

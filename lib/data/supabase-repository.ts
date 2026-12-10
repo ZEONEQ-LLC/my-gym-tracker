@@ -11,7 +11,7 @@
 // query cache always holds a consistent snapshot (same contract as the old
 // localStorage repo).
 
-import { emptyProfile, Exercise, GymData, HistoryEntry, Profile } from "@/lib/domain/types";
+import { DEFAULT_VARIANT, emptyProfile, Exercise, GymData, HistoryEntry, Profile } from "@/lib/domain/types";
 import { createClient } from "@/lib/supabase/client";
 import { GymRepository } from "./repository";
 
@@ -192,6 +192,45 @@ export class SupabaseRepository implements GymRepository {
       throw error;
     }
     if (!data?.length) throw new Error("Übung nicht gefunden.");
+    return this.load(userId);
+  }
+
+  // Variant edits are two or three requests, not one transaction. Each step is
+  // idempotent and trainings move before the exercise row is written, so a
+  // retry of the same action repairs a half-done run: the training update then
+  // matches no rows and the exercise row is written. For rename, the UI allows
+  // renaming a variant without trainings onto the archived name the trainings
+  // already carry (variantNameError, needed after a reload); for split, the
+  // cache is unchanged after a failure, so the retry gets the same id and the
+  // new exercise is upserted. After a reload a failed split can leave an extra,
+  // empty exercise behind, which the user can delete; no training is lost.
+  async renameVariant(userId: string, updated: Exercise, from: string, to: string): Promise<GymData> {
+    const supabase = this.client();
+    const hist = await supabase
+      .from("history_entries")
+      .update({ variant: to })
+      .eq("user_id", userId)
+      .eq("exercise_id", updated.id)
+      .eq("variant", from);
+    if (hist.error) throw hist.error;
+    const ex = await supabase.from("exercises").upsert(exerciseToRow(userId, updated));
+    if (ex.error) throw ex.error;
+    return this.load(userId);
+  }
+
+  async splitVariant(userId: string, original: Exercise, created: Exercise, variant: string): Promise<GymData> {
+    const supabase = this.client();
+    const ins = await supabase.from("exercises").upsert(exerciseToRow(userId, created));
+    if (ins.error) throw ins.error;
+    const hist = await supabase
+      .from("history_entries")
+      .update({ exercise_id: created.id, variant: DEFAULT_VARIANT })
+      .eq("user_id", userId)
+      .eq("exercise_id", original.id)
+      .eq("variant", variant);
+    if (hist.error) throw hist.error;
+    const ex = await supabase.from("exercises").upsert(exerciseToRow(userId, original));
+    if (ex.error) throw ex.error;
     return this.load(userId);
   }
 
