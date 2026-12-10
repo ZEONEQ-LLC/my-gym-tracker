@@ -11,8 +11,9 @@ RUN mkdir -p -m 755 /etc/apt/keyrings \
  && apt-get update && apt-get install -y --no-install-recommends gh && rm -rf /var/lib/apt/lists/*
 RUN npm install -g vercel
 # System libraries for Playwright's Chromium (browser checks, see CLAUDE.md).
-# Keep the version in step with "playwright" in package.json.
-RUN npx -y playwright@1.65.1 install-deps chromium && rm -rf /var/lib/apt/lists/*
+# Must match "playwright" in package.json; bump both together.
+ARG PLAYWRIGHT_VERSION=1.65.1
+RUN npx -y playwright@${PLAYWRIGHT_VERSION} install-deps chromium && rm -rf /var/lib/apt/lists/*
 # Claude Code; the download is retried because it is the slow, flaky step.
 RUN printf 'http1.1\nretry = 5\nretry-delay = 5\nretry-all-errors\nconnect-timeout = 30\n' > /root/.curlrc \
  && curl -fsSL https://claude.ai/install.sh | bash \
