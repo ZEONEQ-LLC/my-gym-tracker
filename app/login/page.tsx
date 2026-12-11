@@ -10,12 +10,29 @@ import {
   CONFIRM_NOTICES,
   MIN_PASSWORD_LENGTH,
   confirmRedirectUrl,
+  recoveryRedirectUrl,
   germanAuthError,
   type ConfirmNotice,
 } from "@/lib/supabase/auth-messages";
 import { createClient } from "@/lib/supabase/client";
 
-type Mode = "login" | "register";
+type Mode = "login" | "register" | "reset";
+
+const TITLES: Record<Mode, string> = {
+  login: "Anmelden",
+  register: "Registrieren",
+  reset: "Passwort vergessen",
+};
+const INTROS: Record<Mode, string> = {
+  login: "Melde dich an, um deine Übungen und Trainings zu sehen.",
+  register: "Erstelle ein Konto, um deine Trainings zu speichern.",
+  reset: "Wir schicken dir einen Link, mit dem du ein neues Passwort wählst.",
+};
+const SUBMIT_LABELS: Record<Mode, string> = {
+  login: "Anmelden",
+  register: "Konto erstellen",
+  reset: "Link senden",
+};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,7 +47,7 @@ export default function LoginPage() {
   // Hides the notice from /auth/confirm once the user does something.
   const [touched, setTouched] = useState(false);
 
-  const canSubmit = email.trim().length > 0 && password.length > 0 && !loading;
+  const canSubmit = email.trim().length > 0 && (mode === "reset" || password.length > 0) && !loading;
 
   function switchMode(next: Mode) {
     setMode(next);
@@ -75,6 +92,20 @@ export default function LoginPage() {
     }
     setLoading(true);
     const supabase = createClient();
+
+    if (mode === "reset") {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: recoveryRedirectUrl(),
+      });
+      setLoading(false);
+      if (error) {
+        setError(germanAuthError(error.message));
+        return;
+      }
+      // Same answer whether or not an account exists (no enumeration).
+      setInfo("Falls es ein Konto mit dieser E-Mail gibt, haben wir dir einen Link für ein neues Passwort geschickt.");
+      return;
+    }
 
     if (mode === "login") {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
@@ -121,13 +152,9 @@ export default function LoginPage() {
         <div className="mb-7">
           <div className="fs-13 font-semibold tracking-[0.3px] text-accent">Gym Tracker</div>
           <h1 className="mt-1 fs-30 font-extrabold tracking-[-0.8px] text-ink">
-            {mode === "login" ? "Anmelden" : "Registrieren"}
+            {TITLES[mode]}
           </h1>
-          <p className="mt-1 fs-13.5 leading-snug text-ink-2">
-            {mode === "login"
-              ? "Melde dich an, um deine Übungen und Trainings zu sehen."
-              : "Erstelle ein Konto, um deine Trainings zu speichern."}
-          </p>
+          <p className="mt-1 fs-13.5 leading-snug text-ink-2">{INTROS[mode]}</p>
         </div>
 
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -143,16 +170,27 @@ export default function LoginPage() {
             />
           </div>
 
-          <div>
-            <SectionLabel className="mb-2">Passwort</SectionLabel>
-            <TextField
-              type="password"
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
-              placeholder={mode === "login" ? "Dein Passwort" : `Mindestens ${MIN_PASSWORD_LENGTH} Zeichen`}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
+          {mode !== "reset" ? (
+            <div>
+              <SectionLabel className="mb-2">Passwort</SectionLabel>
+              <TextField
+                type="password"
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                placeholder={mode === "login" ? "Dein Passwort" : `Mindestens ${MIN_PASSWORD_LENGTH} Zeichen`}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              {mode === "login" ? (
+                <button
+                  type="button"
+                  onClick={() => switchMode("reset")}
+                  className="mt-2 fs-13 font-semibold text-accent"
+                >
+                  Passwort vergessen?
+                </button>
+              ) : null}
+            </div>
+          ) : null}
 
           {!touched ? (
             <Suspense fallback={null}>
@@ -194,7 +232,7 @@ export default function LoginPage() {
               canSubmit ? "bg-accent" : "bg-[#cfd2cf]",
             )}
           >
-            {loading ? "Bitte warten …" : mode === "login" ? "Anmelden" : "Konto erstellen"}
+            {loading ? "Bitte warten …" : SUBMIT_LABELS[mode]}
           </button>
         </form>
 
@@ -206,13 +244,17 @@ export default function LoginPage() {
                 Registrieren
               </button>
             </>
-          ) : (
+          ) : mode === "register" ? (
             <>
               Schon ein Konto?{" "}
               <button type="button" onClick={() => switchMode("login")} className="font-bold text-accent">
                 Anmelden
               </button>
             </>
+          ) : (
+            <button type="button" onClick={() => switchMode("login")} className="font-bold text-accent">
+              Zurück zur Anmeldung
+            </button>
           )}
         </div>
 
@@ -239,7 +281,7 @@ export default function LoginPage() {
  *  <Suspense>, so the rest of /login stays prerendered. */
 function ConfirmNoticeBox() {
   const param = useSearchParams().get("bestaetigung");
-  if (param !== "ok" && param !== "fehler") return null;
+  if (param !== "ok" && param !== "fehler" && param !== "browser") return null;
   const notice = CONFIRM_NOTICES[param satisfies ConfirmNotice];
   return notice.kind === "error" ? (
     <div

@@ -1,4 +1,5 @@
-// Landing point of Supabase confirmation e-mails. Two link formats:
+// Landing point of Supabase e-mail links (sign-up confirmation, password
+// reset). Two link formats:
 //   • ?token_hash=…&type=…  (template in supabase/templates/, works on any
 //     device). GET only forwards to /auth/bestaetigen, a page with a button;
 //     the token is redeemed by the POST below. So link scanners (e.g. Outlook
@@ -9,12 +10,19 @@
 //     its cookies), so the scanner and foreign-account cases don't apply.
 // Responses are 303 with a RELATIVE Location, so the target never depends on
 // the Host header or container port mapping (audit finding 20); `next` comes
-// from a fixed list.
+// from a fixed list (PKCE) or fixed per link type (token_hash: sign-up → /,
+// recovery → /passwort-neu).
 
 import { createServerClient } from "@supabase/ssr";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { CONFIRM_NEXT_PATHS, CONFIRM_OTP_TYPES, type ConfirmNotice } from "@/lib/supabase/auth-messages";
+import {
+  CONFIRM_NEXT_PATHS,
+  CONFIRM_OTP_TYPES,
+  NEW_PASSWORD_PATH,
+  confirmTargetFor,
+  type ConfirmNotice,
+} from "@/lib/supabase/auth-messages";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
 type PendingCookie = { name: string; value: string; options: Parameters<NextResponse["cookies"]["set"]>[2] };
@@ -26,7 +34,7 @@ export async function GET(request: NextRequest) {
   const code = params.get("code");
 
   if (tokenHash && CONFIRM_OTP_TYPES.includes(type)) {
-    const forward = new URLSearchParams({ token_hash: tokenHash, type, next: allowedNext(params.get("next")) });
+    const forward = new URLSearchParams({ token_hash: tokenHash, type });
     return seeOther(`/auth/bestaetigen?${forward}`);
   }
   if (!code) return seeOther(loginWith("fehler"));
@@ -34,10 +42,14 @@ export async function GET(request: NextRequest) {
   const { supabase, pending } = supabaseWithCookies(request);
   const { error } = await supabase.auth.exchangeCodeForSession(code);
   // Supabase only issues a code after it has verified the e-mail; a missing
-  // verifier just means the link was opened in another browser.
+  // verifier just means the link was opened in another browser. A sign-up is
+  // then confirmed anyway; a password reset has to be repeated there.
+  const next = allowedNext(params.get("next"));
   const target = !error
-    ? allowedNext(params.get("next"))
-    : loginWith(error.code === "pkce_code_verifier_not_found" ? "ok" : "fehler");
+    ? next
+    : error.code !== "pkce_code_verifier_not_found"
+      ? loginWith("fehler")
+      : loginWith(next === NEW_PASSWORD_PATH ? "browser" : "ok");
   return seeOther(target, pending);
 }
 
@@ -50,10 +62,9 @@ export async function POST(request: NextRequest) {
   if (typeof tokenHash !== "string" || !tokenHash || typeof type !== "string" || !CONFIRM_OTP_TYPES.includes(type)) {
     return seeOther(loginWith("fehler"));
   }
-  const next = form.get("next");
   const { supabase, pending } = supabaseWithCookies(request);
   const { error } = await supabase.auth.verifyOtp({ type: type as EmailOtpType, token_hash: tokenHash });
-  return seeOther(error ? loginWith("fehler") : allowedNext(typeof next === "string" ? next : null), pending);
+  return seeOther(error ? loginWith("fehler") : confirmTargetFor(type), pending);
 }
 
 /** Cross-site form posts are rejected (login CSRF). Browsers send Origin on
