@@ -4,8 +4,10 @@
  *  Providers → Email → «Minimum password length» (and `supabase/config.jsonc`). */
 export const MIN_PASSWORD_LENGTH = 8;
 
-/** Where Supabase sends the user back from a confirmation e-mail. Supabase only
- *  honours it if the URL is in Authentication → URL Configuration → Redirect URLs;
+/** Where Supabase sends the user back from a confirmation e-mail. Only used by
+ *  Supabase's default template ({{ .ConfirmationURL }}); our template in
+ *  supabase/templates/ builds its link from {{ .SiteURL }}. Supabase honours it
+ *  only if the URL is in Authentication → URL Configuration → Redirect URLs,
  *  otherwise it falls back to the Site URL. Browser only. */
 export function confirmRedirectUrl(): string {
   return `${window.location.origin}/auth/confirm`;

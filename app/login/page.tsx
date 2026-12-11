@@ -41,6 +41,10 @@ export default function LoginPage() {
   }
 
   async function resendConfirmation() {
+    if (!email.trim()) {
+      setError("Bitte gib deine E-Mail-Adresse ein.");
+      return;
+    }
     setLoading(true);
     setError(null);
     setInfo(null);
@@ -98,7 +102,11 @@ export default function LoginPage() {
     }
     // If email confirmation is enabled, no session is returned yet.
     if (!data.session) {
-      setInfo("Fast geschafft! Wir haben dir eine E-Mail zur Bestätigung geschickt. Bestätige sie und melde dich dann an.");
+      // Supabase answers the same way for an address that already has an account
+      // (no enumeration), so the text covers both cases.
+      setInfo(
+        "Fast geschafft! Wir haben dir eine E-Mail zur Bestätigung geschickt. Bestätige sie und melde dich dann an. Hast du schon ein Konto, melde dich direkt an.",
+      );
       setMode("login");
       setLoading(false);
       return;
