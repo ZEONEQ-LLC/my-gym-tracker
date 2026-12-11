@@ -80,6 +80,7 @@ Three layers; components never touch storage directly:
 - **No device frame.** Screens fill the viewport and respect `env(safe-area-inset-*)`; the app column is capped at `max-w-[480px]`.
 - **New accounts start empty.** Seed/reset live under "Entwicklung" on the Profil screen and act on the signed-in user's Supabase rows; don't auto-seed.
 - **App icons are generated.** `scripts/generate-icons.mjs` holds the single SVG design and writes `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` and `public/icons/*`; change the script and run `npm run icons`, never edit the outputs. The proxy matcher excludes `manifest.webmanifest` (browsers fetch it without cookies); Next can't add `crossorigin="use-credentials"` to the manifest link, so Vercel-Authentication-protected deployments can't serve it.
+- **Content-Security-Policy** lives in `next.config.ts` (with the other security headers): no nonces, so scripts and styles allow `'unsafe-inline'`; `connect-src` allows only the app and the Supabase origin. A new external service (analytics, fonts, images, another API) must be added to the matching directive, or the browser blocks it. Check for violations in the browser console after such a change.
 - When adding derived/computed values, put them in `lib/domain/selectors.ts` as pure functions — keep components thin.
 
 ## Deployment & workflow

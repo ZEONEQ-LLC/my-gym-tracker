@@ -77,12 +77,13 @@ Regel 4 (was buchhalterisch relevant ist, bleibt unveränderbar) ist **nicht anw
 | 9 RLS-Tests (28 pgTAP-Checks in CI) | erledigt (#14); Advisors offen (Frage 6) |
 | 12 CI | erledigt (#13); Status-Check im Ruleset offen (A) |
 | 18 `settings.local.json`, `.env.example` | erledigt (#11) |
-| 22 Security-Header | erledigt (#12); CSP folgt separat |
+| 22 Security-Header | erledigt (#12); CSP ohne Nonces (#28) |
 | 17 Node 26, Dockerfile und Compose | erledigt (#23); Umzug in den neuen Container durch A (optional) |
 | 19 Publishable Key | Code erledigt (#22, mit Rückfall); Variable in Vercel und `.env.local` durch A |
 | 23 Supabase-Skill und Checkliste | erledigt (#24) |
 | 13 Datenschutz, Impressum, Konto löschen | erledigt (#19, #20); Angaben in Vercel gesetzt, SQL ausgeführt, Löschen in der Produktion getestet. Offen: DPA Supabase und Region (A) |
-| 1 Registrierung absichern | geplant; Supabase und Resend durch A, Code durch CC |
+| 1 Registrierung absichern | Code erledigt (#26 Bestätigung mit Button, Passwortregel, erneut senden; #27 «Passwort vergessen»). Offen: Resend, SMTP, Vorlagen und «Confirm email» in Supabase durch A |
+| 20 Weiterleitungen | erledigt (#26): Next macht Proxy-Weiterleitungen auf denselben Host relativ, `/auth/confirm` antwortet relativ; `APP_ORIGINS` ist nicht nötig |
 
 ## Fragen an A-Lee (nur im Dashboard sichtbar)
 
