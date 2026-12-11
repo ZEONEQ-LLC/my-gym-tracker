@@ -31,6 +31,9 @@ export type PasskeyResult =
   | { status: "expired" }
   | { status: "error"; message: string };
 
+/** The name Supabase gives every new passkey. */
+const DEFAULT_NAME = "Passkey";
+
 const ERROR_TEXTS = {
   unsupported: "Dieser Browser unterstützt keine Passkeys.",
   domain: "Passkeys funktionieren nur unter der Hauptadresse der App.",
@@ -108,10 +111,12 @@ export async function addPasskey(): Promise<PasskeyResult> {
   const supabase = createClient();
   const { data, error } = await supabase.auth.registerPasskey();
   if (error) return toResult(error, "register");
-  // Supabase may leave the name empty; then name it after the device so the
-  // list in Profil tells passkeys apart. A failure here is only cosmetic.
-  if (data && !data.friendly_name) {
-    await supabase.auth.passkey.update({ passkeyId: data.id, friendlyName: deviceName() }).catch(() => undefined);
+  // Supabase names every new passkey "Passkey" (seen 11.12.2026); name it
+  // after the device instead so the list in Profil tells passkeys apart. A
+  // failure here is only cosmetic.
+  const name = deviceName();
+  if (data && (!data.friendly_name || data.friendly_name === DEFAULT_NAME) && name !== DEFAULT_NAME) {
+    await supabase.auth.passkey.update({ passkeyId: data.id, friendlyName: name }).catch(() => undefined);
   }
   return { status: "ok" };
 }
@@ -123,7 +128,7 @@ export async function listPasskeys(): Promise<Passkey[]> {
   return data
     .map((p) => ({
       id: p.id,
-      name: p.friendly_name?.trim() || "Passkey",
+      name: p.friendly_name?.trim() || DEFAULT_NAME,
       createdAt: p.created_at,
       lastUsedAt: p.last_used_at ?? null,
     }))
@@ -149,7 +154,7 @@ function deviceName(): string {
   if (/Macintosh/.test(ua)) return "Mac";
   if (/Windows/.test(ua)) return "Windows";
   if (/Linux/.test(ua)) return "Linux";
-  return "Passkey";
+  return DEFAULT_NAME;
 }
 
 function isBrowserError(error: unknown): boolean {
