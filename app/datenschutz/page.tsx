@@ -31,6 +31,11 @@ export default function DatenschutzPage() {
             verschlüsselt (als Hash) gespeichert.
           </li>
           <li>
+            <b className="text-ink">Passkeys:</b> Richtest du einen Passkey ein, werden sein öffentlicher Schlüssel,
+            eine Kennung, ein Name (z. B. «iPhone») und die Zeitpunkte von Erstellung und letzter Nutzung
+            gespeichert. Fingerabdruck, Gesichtsbild und Gerätecode bleiben auf deinem Gerät; die App erhält sie nie.
+          </li>
+          <li>
             <b className="text-ink">Deine Einträge:</b> Übungen, Varianten und ihre Einstellungen, Trainings
             (Datum, Sätze, Wiederholungen, Gewichte, Notizen), Fotos, die du zu einer Übung hinzufügst, und dein
             Profil (Name, Ziel, Aufwärmen, Farbe).
@@ -95,7 +100,8 @@ export default function DatenschutzPage() {
       <LegalSection title="Aufbewahrung und Löschung">
         <p>
           Deine Daten bleiben gespeichert, solange dein Konto besteht. Unter Profil → «Konto löschen» löschst du
-          dein Konto und alle Einträge sofort und endgültig. Protokolle der Dienstleister werden nach kurzer Zeit
+          dein Konto und alle Einträge sofort und endgültig. Einzelne Passkeys entfernst du unter Profil →
+          «Passkeys». Protokolle der Dienstleister werden nach kurzer Zeit
           gelöscht, in der Regel innert weniger Tage; allfällige Sicherungen nach deren Fristen.
         </p>
       </LegalSection>

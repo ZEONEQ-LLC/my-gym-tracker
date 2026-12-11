@@ -9,6 +9,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Exercise, GymData, HistoryEntry, Profile } from "@/lib/domain/types";
 import { deleteOwnAccount } from "@/lib/supabase/account";
+import {
+  addPasskey,
+  listPasskeys,
+  passkeysAvailable,
+  removePasskey,
+  type PasskeyResult,
+} from "@/lib/supabase/passkeys";
 import { useUserId } from "@/lib/supabase/use-user";
 import { getRepository } from "./index";
 
@@ -123,5 +130,50 @@ export function useDeleteAccount() {
   return async () => {
     await deleteOwnAccount();
     qc.removeQueries({ queryKey: ["gym"] });
+  };
+}
+
+/**
+ * Whether passkeys can be offered here (browser support + the Supabase switch,
+ * see lib/supabase/passkeys.ts). False while the check runs, so the passkey UI
+ * only ever appears, never disappears.
+ */
+export function usePasskeysAvailable(): boolean {
+  const { data } = useQuery({ queryKey: ["passkeys-available"], queryFn: passkeysAvailable });
+  return data === true;
+}
+
+function passkeysKey(userId: string | null) {
+  return ["passkeys", userId] as const;
+}
+
+/** The signed-in user's passkeys (render only when usePasskeysAvailable is true). */
+export function usePasskeys() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: passkeysKey(userId),
+    queryFn: listPasskeys,
+    enabled: !!userId,
+  });
+}
+
+/** Register a passkey on this device, then reload the list. */
+export function useAddPasskey() {
+  const userId = useUserId();
+  const qc = useQueryClient();
+  return async (): Promise<PasskeyResult> => {
+    const result = await addPasskey();
+    if (result.status === "ok") await qc.invalidateQueries({ queryKey: passkeysKey(userId) });
+    return result;
+  };
+}
+
+/** Remove a passkey from the account, then reload the list. Throws with a German message. */
+export function useRemovePasskey() {
+  const userId = useUserId();
+  const qc = useQueryClient();
+  return async (id: string): Promise<void> => {
+    await removePasskey(id);
+    await qc.invalidateQueries({ queryKey: passkeysKey(userId) });
   };
 }
