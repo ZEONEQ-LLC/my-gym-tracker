@@ -60,7 +60,8 @@ export default function LoginPage() {
     let active = true;
     async function listen() {
       if (!(await autofillSupported())) return;
-      while (active) {
+      // A few rounds at most, so a server that keeps answering "expired" can't loop.
+      for (let round = 0; round < 3 && active; round++) {
         const result = await signInWithPasskey({ autofill: true });
         if (!active) return;
         if (result.status === "ok") {

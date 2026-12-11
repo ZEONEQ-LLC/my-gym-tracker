@@ -49,17 +49,15 @@ export function browserSupportsPasskeys(): boolean {
  * Whether passkeys can be offered: the browser supports them and they are
  * switched on in Supabase. Reads the public auth settings (`passkeys_enabled`),
  * so the UI appears or disappears with the dashboard switch, without a deploy.
+ * Throws when the settings can't be read (network, 5xx), so the query retries
+ * later instead of caching "no".
  */
 export async function passkeysAvailable(): Promise<boolean> {
   if (!browserSupportsPasskeys()) return false;
-  try {
-    const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } });
-    if (!res.ok) return false;
-    const settings = (await res.json()) as { passkeys_enabled?: unknown };
-    return settings.passkeys_enabled === true;
-  } catch {
-    return false;
-  }
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } });
+  if (!res.ok) throw new Error(`auth settings: ${res.status}`);
+  const settings = (await res.json()) as { passkeys_enabled?: unknown };
+  return settings.passkeys_enabled === true;
 }
 
 /** Whether the browser can offer passkeys in the e-mail field's autofill. */
@@ -187,7 +185,10 @@ function toResult(error: unknown, during: "signIn" | "register"): PasskeyResult 
     return { status: "error", message: ERROR_TEXTS.generic };
   }
 
-  if (code === "webauthn_challenge_expired") return { status: "expired" };
+  // The challenge ran out, or the server already cleaned it up.
+  if (code === "webauthn_challenge_expired" || code === "webauthn_challenge_not_found") {
+    return { status: "expired" };
+  }
   if (code === "over_request_rate_limit" || status === 429) {
     return { status: "error", message: ERROR_TEXTS.rateLimit };
   }
@@ -195,8 +196,9 @@ function toResult(error: unknown, during: "signIn" | "register"): PasskeyResult 
     return { status: "error", message: ERROR_TEXTS.unsupported };
   }
   // At sign-in, the server does not know the credential (removed from the
-  // account) or rejects it.
-  if (during === "signIn" && (code === "invalid_credentials" || status === 400 || status === 404)) {
+  // account) or rejects it. Checked against the hosted project on 11.12.2026:
+  // an unknown credential answers 400 `webauthn_verification_failed`.
+  if (during === "signIn" && (code === "webauthn_verification_failed" || code === "invalid_credentials")) {
     return { status: "error", message: ERROR_TEXTS.invalid };
   }
   return { status: "error", message: ERROR_TEXTS.generic };

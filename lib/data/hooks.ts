@@ -130,6 +130,7 @@ export function useDeleteAccount() {
   return async () => {
     await deleteOwnAccount();
     qc.removeQueries({ queryKey: ["gym"] });
+    qc.removeQueries({ queryKey: ["passkeys"] });
   };
 }
 
@@ -139,7 +140,12 @@ export function useDeleteAccount() {
  * only ever appears, never disappears.
  */
 export function usePasskeysAvailable(): boolean {
-  const { data } = useQuery({ queryKey: ["passkeys-available"], queryFn: passkeysAvailable });
+  const { data } = useQuery({
+    queryKey: ["passkeys-available"],
+    queryFn: passkeysAvailable,
+    retry: 1,
+    staleTime: 5 * 60_000,
+  });
   return data === true;
 }
 
@@ -154,6 +160,9 @@ export function usePasskeys() {
     queryKey: passkeysKey(userId),
     queryFn: listPasskeys,
     enabled: !!userId,
+    // Fresh on every visit to Profil: "last used" changes with each sign-in.
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 

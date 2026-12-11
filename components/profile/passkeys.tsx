@@ -51,11 +51,7 @@ export function Passkeys() {
       ) : null}
 
       {error ? (
-        <div
-          className="rounded-[12px] px-3.5 py-3 fs-13.5 leading-snug"
-          style={{ color: "#b0473b", background: "#f7e9e6" }}
-          role="alert"
-        >
+        <div className="rounded-[12px] bg-neg-bg px-3.5 py-3 fs-13.5 leading-snug text-neg" role="alert">
           {error}
         </div>
       ) : null}

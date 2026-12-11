@@ -8,6 +8,7 @@ import { useState } from "react";
 import { TextField } from "@/components/ui/fields";
 import { SectionLabel } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
+import { usePasskeysAvailable } from "@/lib/data/hooks";
 import { MIN_PASSWORD_LENGTH, germanAuthError } from "@/lib/supabase/auth-messages";
 import { createClient } from "@/lib/supabase/client";
 
@@ -19,6 +20,7 @@ export function NewPasswordForm({ email }: { email: string | null }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const passkeys = usePasskeysAvailable();
 
   const canSubmit = password.length > 0 && !loading;
 
@@ -31,9 +33,10 @@ export function NewPasswordForm({ email }: { email: string | null }) {
       return;
     }
     setLoading(true);
-    const { error } = await createClient().auth.updateUser({ password });
-    setLoading(false);
+    const supabase = createClient();
+    const { error } = await supabase.auth.updateUser({ password });
     if (error) {
+      setLoading(false);
       setError(
         error.code === "reauthentication_needed"
           ? "Dafür braucht es einen frischen Link: Fordere auf der Anmeldeseite über «Passwort vergessen?» einen neuen an."
@@ -41,6 +44,10 @@ export function NewPasswordForm({ email }: { email: string | null }) {
       );
       return;
     }
+    // A reset often follows a lost device or a foreign login: end the other
+    // sessions too. A failure here doesn't undo the new password.
+    await supabase.auth.signOut({ scope: "others" }).catch(() => undefined);
+    setLoading(false);
     setDone(true);
   }
 
@@ -61,13 +68,21 @@ export function NewPasswordForm({ email }: { email: string | null }) {
         </div>
 
         {done ? (
-          <button
-            type="button"
-            onClick={() => router.replace("/")}
-            className="h-[50px] w-full rounded-[14px] bg-accent fs-15 font-bold text-white"
-          >
-            Zur App
-          </button>
+          <>
+            <div className="mb-4 rounded-[12px] bg-accent-soft px-3.5 py-3 fs-13.5 leading-snug text-accent" role="status">
+              Auf deinen anderen Geräten bist du jetzt abgemeldet.
+              {passkeys
+                ? " Passkeys bleiben gültig: Prüfe unter Profil → «Passkeys», ob alle von dir sind, und entferne fremde."
+                : null}
+            </div>
+            <button
+              type="button"
+              onClick={() => router.replace("/")}
+              className="h-[50px] w-full rounded-[14px] bg-accent fs-15 font-bold text-white"
+            >
+              Zur App
+            </button>
+          </>
         ) : (
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <div>

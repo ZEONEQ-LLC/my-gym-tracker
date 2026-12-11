@@ -32,8 +32,11 @@ export default function DatenschutzPage() {
           </li>
           <li>
             <b className="text-ink">Passkeys:</b> Richtest du einen Passkey ein, werden sein öffentlicher Schlüssel,
-            eine Kennung, ein Name (z. B. «iPhone») und die Zeitpunkte von Erstellung und letzter Nutzung
-            gespeichert. Fingerabdruck, Gesichtsbild und Gerätecode bleiben auf deinem Gerät; die App erhält sie nie.
+            eine Kennung, ein Name (z. B. «iPhone»), technische Angaben zum Passkey (etwa Art des Geräts oder
+            Passwortmanagers, ein Nutzungszähler und ob er zwischen deinen Geräten synchronisiert wird) sowie die
+            Zeitpunkte von Erstellung und letzter Nutzung gespeichert. Der private Schlüssel, Fingerabdruck,
+            Gesichtsbild und Gerätecode bleiben auf deinem Gerät oder in dessen Passwortmanager; die App erhält
+            sie nie.
           </li>
           <li>
             <b className="text-ink">Deine Einträge:</b> Übungen, Varianten und ihre Einstellungen, Trainings
