@@ -5,7 +5,8 @@
 // the new cookies onto the response). It then gates routes:
 //   • no user, not on /login or an open page → redirect to /login
 //   • signed-in user on /login                → redirect to /
-//   • open pages (/impressum, /datenschutz)   → never redirected
+//   • open pages (/impressum, /datenschutz,
+//     /auth/confirm, /auth/bestaetigen)       → never redirected
 //
 // Lock-out safety:
 //   • /login is NEVER redirected away when signed out, so the sign-in screen is
@@ -14,6 +15,11 @@
 //   • static assets / images are excluded by the matcher in proxy.ts.
 //   • redirect responses copy the freshly-set auth cookies, so a token refresh
 //     is never lost across the redirect.
+//
+// Redirect targets: the absolute URL built from request.nextUrl is turned into
+// a relative Location by Next (server/web/adapter.js, same-host redirects), so
+// a forged Host header or container port mapping can't change where it points
+// (audit finding 20).
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
@@ -21,8 +27,9 @@ import { SUPABASE_KEY, SUPABASE_URL } from "./env";
 
 /** Only for signed-out users; signed-in users are sent to the app. */
 const AUTH_PATHS = ["/login"];
-/** Reachable signed in and signed out (legal pages linked from /login). */
-const OPEN_PATHS = ["/impressum", "/datenschutz"];
+/** Reachable signed in and signed out: legal pages linked from /login, and the
+ *  confirmation e-mail flow (/auth/confirm sets the session itself). */
+const OPEN_PATHS = ["/impressum", "/datenschutz", "/auth/confirm", "/auth/bestaetigen"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });

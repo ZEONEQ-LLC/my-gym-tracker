@@ -1,30 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { TextField } from "@/components/ui/fields";
 import { SectionLabel } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
+import {
+  CONFIRM_NOTICES,
+  MIN_PASSWORD_LENGTH,
+  confirmRedirectUrl,
+  germanAuthError,
+  type ConfirmNotice,
+} from "@/lib/supabase/auth-messages";
 import { createClient } from "@/lib/supabase/client";
 
 type Mode = "login" | "register";
-
-/** Maps Supabase auth errors to friendly German messages. */
-function germanError(message: string): string {
-  const m = message.toLowerCase();
-  if (m.includes("invalid login credentials")) return "E-Mail oder Passwort ist nicht korrekt.";
-  if (m.includes("user already registered") || m.includes("already been registered"))
-    return "Diese E-Mail ist bereits registriert. Melde dich stattdessen an.";
-  if (m.includes("password should be at least") || m.includes("password should contain"))
-    return "Das Passwort muss mindestens 6 Zeichen lang sein.";
-  if (m.includes("email not confirmed")) return "Bitte bestätige zuerst deine E-Mail-Adresse.";
-  if (m.includes("unable to validate email") || (m.includes("email") && m.includes("invalid")))
-    return "Bitte gib eine gültige E-Mail-Adresse ein.";
-  if (m.includes("rate limit") || m.includes("too many"))
-    return "Zu viele Versuche. Bitte warte einen Moment und versuche es erneut.";
-  return "Etwas ist schiefgelaufen. Bitte versuche es erneut.";
-}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -34,6 +25,10 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  // Login failed because the e-mail is not confirmed yet → offer a new link.
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  // Hides the notice from /auth/confirm once the user does something.
+  const [touched, setTouched] = useState(false);
 
   const canSubmit = email.trim().length > 0 && password.length > 0 && !loading;
 
@@ -41,20 +36,51 @@ export default function LoginPage() {
     setMode(next);
     setError(null);
     setInfo(null);
+    setUnconfirmed(false);
+    setTouched(true);
+  }
+
+  async function resendConfirmation() {
+    if (!email.trim()) {
+      setError("Bitte gib deine E-Mail-Adresse ein.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    setInfo(null);
+    const { error } = await createClient().auth.resend({
+      type: "signup",
+      email: email.trim(),
+      options: { emailRedirectTo: confirmRedirectUrl() },
+    });
+    setLoading(false);
+    if (error) {
+      setError(germanAuthError(error.message));
+      return;
+    }
+    setUnconfirmed(false);
+    setInfo("Wir haben dir eine neue E-Mail geschickt. Bestätige sie und melde dich dann an.");
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!canSubmit) return;
-    setLoading(true);
     setError(null);
     setInfo(null);
+    setUnconfirmed(false);
+    setTouched(true);
+    if (mode === "register" && password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Das Passwort muss mindestens ${MIN_PASSWORD_LENGTH} Zeichen lang sein.`);
+      return;
+    }
+    setLoading(true);
     const supabase = createClient();
 
     if (mode === "login") {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) {
-        setError(germanError(error.message));
+        setError(germanAuthError(error.message));
+        setUnconfirmed(error.code === "email_not_confirmed");
         setLoading(false);
         return;
       }
@@ -64,15 +90,23 @@ export default function LoginPage() {
     }
 
     // register
-    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { emailRedirectTo: confirmRedirectUrl() },
+    });
     if (error) {
-      setError(germanError(error.message));
+      setError(germanAuthError(error.message));
       setLoading(false);
       return;
     }
     // If email confirmation is enabled, no session is returned yet.
     if (!data.session) {
-      setInfo("Fast geschafft! Wir haben dir eine E-Mail zur Bestätigung geschickt. Bestätige sie und melde dich dann an.");
+      // Supabase answers the same way for an address that already has an account
+      // (no enumeration), so the text covers both cases.
+      setInfo(
+        "Fast geschafft! Wir haben dir eine E-Mail zur Bestätigung geschickt. Bestätige sie und melde dich dann an. Hast du schon ein Konto, melde dich direkt an.",
+      );
       setMode("login");
       setLoading(false);
       return;
@@ -114,11 +148,17 @@ export default function LoginPage() {
             <TextField
               type="password"
               autoComplete={mode === "login" ? "current-password" : "new-password"}
-              placeholder={mode === "login" ? "Dein Passwort" : "Mindestens 6 Zeichen"}
+              placeholder={mode === "login" ? "Dein Passwort" : `Mindestens ${MIN_PASSWORD_LENGTH} Zeichen`}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
+
+          {!touched ? (
+            <Suspense fallback={null}>
+              <ConfirmNoticeBox />
+            </Suspense>
+          ) : null}
 
           {error ? (
             <div
@@ -127,6 +167,16 @@ export default function LoginPage() {
               role="alert"
             >
               {error}
+              {unconfirmed ? (
+                <button
+                  type="button"
+                  onClick={resendConfirmation}
+                  disabled={loading}
+                  className="mt-2 block font-bold underline underline-offset-2"
+                >
+                  Bestätigungs-E-Mail erneut senden
+                </button>
+              ) : null}
             </div>
           ) : null}
 
@@ -181,6 +231,27 @@ export default function LoginPage() {
           <Link href="/impressum">Impressum</Link>
         </nav>
       </div>
+    </div>
+  );
+}
+
+/** Notice from /auth/confirm (?bestaetigung=ok|fehler). Own component inside
+ *  <Suspense>, so the rest of /login stays prerendered. */
+function ConfirmNoticeBox() {
+  const param = useSearchParams().get("bestaetigung");
+  if (param !== "ok" && param !== "fehler") return null;
+  const notice = CONFIRM_NOTICES[param satisfies ConfirmNotice];
+  return notice.kind === "error" ? (
+    <div
+      className="rounded-[12px] px-3.5 py-3 fs-13.5 leading-snug"
+      style={{ color: "#b0473b", background: "#f7e9e6" }}
+      role="alert"
+    >
+      {notice.text}
+    </div>
+  ) : (
+    <div className="rounded-[12px] bg-accent-soft px-3.5 py-3 fs-13.5 leading-snug text-accent" role="status">
+      {notice.text}
     </div>
   );
 }
