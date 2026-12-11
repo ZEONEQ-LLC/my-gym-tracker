@@ -13,6 +13,16 @@ export function confirmRedirectUrl(): string {
   return `${window.location.origin}/auth/confirm`;
 }
 
+/** Screen where a signed-in user sets a new password (after a reset link). */
+export const NEW_PASSWORD_PATH = "/passwort-neu";
+
+/** Where a password-reset e-mail from Supabase's default template leads. Our
+ *  template links to /auth/bestaetigen instead (see CONFIRM_OTP_TYPES). The
+ *  Redirect URLs list needs `…/auth/confirm**` for the query to match. */
+export function recoveryRedirectUrl(): string {
+  return `${window.location.origin}/auth/confirm?next=${encodeURIComponent(NEW_PASSWORD_PATH)}`;
+}
+
 /** Maps Supabase auth errors to friendly German messages. */
 export function germanAuthError(message: string): string {
   const m = message.toLowerCase();
@@ -25,6 +35,8 @@ export function germanAuthError(message: string): string {
     return "Das Passwort braucht Kleinbuchstaben, Grossbuchstaben und Ziffern.";
   if (m.includes("weak") || m.includes("easy to guess") || m.includes("pwned"))
     return "Dieses Passwort ist zu leicht zu erraten. Wähle ein anderes.";
+  if (m.includes("should be different from the old password"))
+    return "Das neue Passwort muss sich vom bisherigen unterscheiden.";
   if (m.includes("email not confirmed")) return "Bitte bestätige zuerst deine E-Mail-Adresse.";
   if (m.includes("unable to validate email") || (m.includes("email") && m.includes("invalid")))
     return "Bitte gib eine gültige E-Mail-Adresse ein.";
@@ -33,16 +45,25 @@ export function germanAuthError(message: string): string {
   return "Etwas ist schiefgelaufen. Bitte versuche es erneut.";
 }
 
-/** E-mail link types /auth/confirm accepts. Only what the app uses: a recovery
- *  link would otherwise sign the user in without a reset screen. */
-export const CONFIRM_OTP_TYPES: readonly string[] = ["email", "signup"];
+/** E-mail link types /auth/confirm accepts (only what the app uses). */
+export const CONFIRM_OTP_TYPES: readonly string[] = ["email", "signup", "recovery"];
 
-/** Allowed targets after a successful confirmation (no open redirect). */
-export const CONFIRM_NEXT_PATHS: readonly string[] = ["/"];
+/** Target after redeeming a token_hash link: fixed per link type, so a sign-up
+ *  link can't be pointed at the password screen or the other way round. */
+export function confirmTargetFor(type: string): string {
+  return type === "recovery" ? NEW_PASSWORD_PATH : "/";
+}
+
+/** Allowed `next` targets for PKCE codes (Supabase default templates). */
+export const CONFIRM_NEXT_PATHS: readonly string[] = ["/", NEW_PASSWORD_PATH];
 
 /** Notices for /login?bestaetigung=…, set by /auth/confirm. */
 export const CONFIRM_NOTICES = {
   ok: { kind: "info", text: "Fast geschafft: Melde dich jetzt mit E-Mail und Passwort an." },
+  browser: {
+    kind: "error",
+    text: "Öffne den Link im selben Browser, in dem du ihn angefordert hast, oder fordere unten einen neuen an.",
+  },
   fehler: {
     kind: "error",
     text: "Der Bestätigungslink ist ungültig oder abgelaufen. Melde dich an, dann kannst du einen neuen Link anfordern.",
