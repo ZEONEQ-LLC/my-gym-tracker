@@ -1,6 +1,6 @@
 // Public page (see lib/supabase/proxy.ts). Confirmation and password-reset
-// e-mails link here; the button posts the token to /auth/confirm. Opening the link alone changes
-// nothing (see app/auth/confirm/route.ts for why).
+// e-mails link here; the button posts the token to /auth/confirm. Opening
+// the link alone changes nothing (see app/auth/confirm/route.ts for why).
 
 import type { Metadata } from "next";
 import Link from "next/link";

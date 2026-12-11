@@ -62,7 +62,7 @@ export const CONFIRM_NOTICES = {
   ok: { kind: "info", text: "Fast geschafft: Melde dich jetzt mit E-Mail und Passwort an." },
   browser: {
     kind: "error",
-    text: "Öffne den Link im selben Browser, in dem du ihn angefordert hast, oder fordere unten einen neuen an.",
+    text: "Öffne den Link im selben Browser, in dem du ihn angefordert hast, oder fordere über «Passwort vergessen?» einen neuen an.",
   },
   fehler: {
     kind: "error",
