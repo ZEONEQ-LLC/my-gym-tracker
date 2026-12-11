@@ -2,7 +2,16 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 const isPreview = process.env.VERCEL_ENV === "preview";
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+/** Origin only: a path in the env value would narrow the CSP source to that path. */
+const supabaseOrigin = originOf(process.env.NEXT_PUBLIC_SUPABASE_URL);
+
+function originOf(url: string | undefined): string {
+  try {
+    return url ? new URL(url).origin : "";
+  } catch {
+    return "";
+  }
+}
 
 /**
  * Content-Security-Policy without nonces (Next docs, «Without Nonces»): nonces
@@ -22,7 +31,7 @@ const csp = [
   ["style-src", "'self'", "'unsafe-inline'", isPreview ? "https://vercel.live" : ""],
   ["img-src", "'self'", "data:", "blob:", isPreview ? "https://vercel.live https://vercel.com" : ""],
   ["font-src", "'self'", isPreview ? "https://vercel.live https://assets.vercel.com" : ""],
-  ["connect-src", "'self'", supabaseUrl, isPreview ? "https://vercel.live wss://ws-us3.pusher.com" : ""],
+  ["connect-src", "'self'", supabaseOrigin, isPreview ? "https://vercel.live wss://ws-us3.pusher.com" : ""],
   ["frame-src", isPreview ? "https://vercel.live" : "'none'"],
   ["manifest-src", "'self'"],
   ["worker-src", "'self'"],
