@@ -35,4 +35,4 @@ export function legalOperator(): LegalOperator | null {
 }
 
 /** Date shown as «Stand» on both pages; update it with every text change. */
-export const LEGAL_UPDATED = "10. Dezember 2026";
+export const LEGAL_UPDATED = "11. Dezember 2026";

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { TextField } from "@/components/ui/fields";
 import { SectionLabel } from "@/components/ui/primitives";
 import { cn } from "@/lib/cn";
+import { usePasskeysAvailable } from "@/lib/data/hooks";
 import {
   CONFIRM_NOTICES,
   MIN_PASSWORD_LENGTH,
@@ -15,6 +16,7 @@ import {
   type ConfirmNotice,
 } from "@/lib/supabase/auth-messages";
 import { createClient } from "@/lib/supabase/client";
+import { autofillSupported, cancelPasskeyAutofill, signInWithPasskey } from "@/lib/supabase/passkeys";
 
 type Mode = "login" | "register" | "reset";
 
@@ -46,6 +48,64 @@ export default function LoginPage() {
   const [unconfirmed, setUnconfirmed] = useState(false);
   // Hides the notice from /auth/confirm once the user does something.
   const [touched, setTouched] = useState(false);
+  const passkeys = usePasskeysAvailable();
+  // Bumped after a passkey-button attempt, which cancels the autofill request,
+  // so the effect below starts a new one.
+  const [autofillRound, setAutofillRound] = useState(0);
+
+  // Offer passkeys in the e-mail field's autofill. Runs once passkeys are known
+  // to be available; ends when the page unmounts.
+  useEffect(() => {
+    if (!passkeys) return;
+    let active = true;
+    async function listen() {
+      if (!(await autofillSupported())) return;
+      // A few rounds at most, so a server that keeps answering "expired" can't loop.
+      for (let round = 0; round < 3 && active; round++) {
+        const result = await signInWithPasskey({ autofill: true });
+        if (!active) return;
+        if (result.status === "ok") {
+          router.replace("/");
+          router.refresh();
+          return;
+        }
+        if (result.status === "error") {
+          setTouched(true);
+          setInfo(null);
+          setError(result.message);
+          return;
+        }
+        if (result.status === "cancelled") return;
+        // expired: the suggestion stayed open longer than the server challenge; start a new one.
+      }
+    }
+    listen();
+    return () => {
+      active = false;
+      cancelPasskeyAutofill();
+    };
+  }, [passkeys, autofillRound, router]);
+
+  async function passkeyLogin() {
+    setLoading(true);
+    setError(null);
+    setInfo(null);
+    setUnconfirmed(false);
+    setTouched(true);
+    let result = await signInWithPasskey();
+    if (result.status === "expired") result = await signInWithPasskey();
+    if (result.status === "ok") {
+      router.replace("/");
+      router.refresh();
+      return;
+    }
+    setLoading(false);
+    setAutofillRound((n) => n + 1);
+    if (result.status === "error") setError(result.message);
+    else if (result.status === "cancelled") {
+      setInfo("Kein Passkey verwendet. Noch keinen eingerichtet? Melde dich mit Passwort an und füge ihn unter Profil hinzu.");
+    } else setError("Das hat zu lange gedauert. Bitte nochmals versuchen.");
+  }
 
   const canSubmit = email.trim().length > 0 && (mode === "reset" || password.length > 0) && !loading;
 
@@ -162,7 +222,7 @@ export default function LoginPage() {
             <SectionLabel className="mb-2">E-Mail</SectionLabel>
             <TextField
               type="email"
-              autoComplete="email"
+              autoComplete={mode === "login" ? "username webauthn" : "email"}
               inputMode="email"
               placeholder="du@beispiel.ch"
               value={email}
@@ -235,6 +295,24 @@ export default function LoginPage() {
             {loading ? "Bitte warten …" : SUBMIT_LABELS[mode]}
           </button>
         </form>
+
+        {mode === "login" && passkeys ? (
+          <>
+            <div className="my-4 flex items-center gap-3 fs-12.5 text-muted">
+              <span className="h-px flex-1 bg-line" />
+              oder
+              <span className="h-px flex-1 bg-line" />
+            </div>
+            <button
+              type="button"
+              onClick={passkeyLogin}
+              disabled={loading}
+              className="h-[50px] w-full rounded-[14px] border border-line fs-15 font-bold text-ink"
+            >
+              Mit Passkey anmelden
+            </button>
+          </>
+        ) : null}
 
         <div className="mt-5 text-center fs-13.5 text-ink-2">
           {mode === "login" ? (

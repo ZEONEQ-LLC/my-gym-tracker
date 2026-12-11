@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DeleteAccount } from "@/components/profile/delete-account";
+import { Passkeys } from "@/components/profile/passkeys";
 import { TextArea, TextField } from "@/components/ui/fields";
 import { CheckIcon } from "@/components/ui/icons";
 import { Card, SectionLabel } from "@/components/ui/primitives";
 import { CenteredNote, LoadError } from "@/components/ui/states";
-import { useGymData, useReplaceAll, useUpdateProfile } from "@/lib/data/hooks";
+import { useGymData, usePasskeysAvailable, useReplaceAll, useUpdateProfile } from "@/lib/data/hooks";
 import { seedExercises } from "@/lib/domain/seed";
 import { AccentName, emptyData } from "@/lib/domain/types";
 import { ACCENTS, ACCENT_NAMES } from "@/lib/theme/accents";
@@ -21,6 +22,7 @@ export default function ProfilPage() {
   const { data, isPending, isError, isFetching, refetch } = useGymData();
   const updateProfile = useUpdateProfile();
   const replaceAll = useReplaceAll();
+  const passkeysAvailable = usePasskeysAvailable();
   const [signingOut, setSigningOut] = useState(false);
 
   async function signOut() {
@@ -109,6 +111,14 @@ export default function ProfilPage() {
             </button>
           </Card>
         </Field>
+
+        {passkeysAvailable ? (
+          <Field label="Passkeys">
+            <Card className="p-4">
+              <Passkeys />
+            </Card>
+          </Field>
+        ) : null}
 
         <Field label="Konto">
           <Card className="flex flex-col gap-3 p-4">
