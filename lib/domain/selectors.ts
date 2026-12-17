@@ -8,8 +8,6 @@ import { AVATARS, type AvatarKey, isAvatarKey } from "./avatars";
 import { categoryOf, groupOrder } from "./categories";
 import { DEFAULT_VARIANT, Exercise, GymData, HistoryEntry, Profile, SetEntry } from "./types";
 
-const ACCENT = "var(--accent, #117a57)";
-
 // ---------- small helpers ----------
 
 export function topW(sets: SetEntry[]): number {
@@ -509,5 +507,3 @@ export function vmAvatarOptions(profile: Profile): {
     ],
   };
 }
-
-export { ACCENT };

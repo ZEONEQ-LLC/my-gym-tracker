@@ -76,11 +76,6 @@ export function weekStart(iso: string): Date {
   return d;
 }
 
-export function todayMidnight(): Date {
-  const t = new Date();
-  t.setHours(0, 0, 0, 0);
-  return t;
-}
 
 /** ISO 8601 calendar week of a local date: weeks start on Monday, week 1 holds the year's first Thursday (so 31.12. can be week 1 and 1.1. week 53). */
 export function isoWeek(d: Date): number {
