@@ -37,6 +37,11 @@ export type Profile = {
   warmup: string;
   /** Selected accent theme name (Emerald | Slate-Blau | Terrakotta | Pflaume). */
   accent: AccentName;
+  /**
+   * Key of the chosen avatar (lib/domain/avatars.ts), null = none. Kept as a
+   * plain string: the database may hold a key this build doesn't know yet.
+   */
+  avatar: string | null;
 };
 
 export type GymData = {
@@ -58,6 +63,7 @@ export function emptyProfile(): Profile {
     goal: "",
     warmup: "5 Min Velo, danach Mobilität für Schultern & Hüfte.",
     accent: "Emerald",
+    avatar: null,
   };
 }
 

@@ -3,11 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button, IconButton, TextField } from "@/components/gt/controls";
+import { Avatar } from "@/components/gt/avatar";
 import { EmptyState, ScreenTop } from "@/components/gt/shell";
 import { ExerciseCard } from "@/components/gt/training";
 import { CenteredNote, LoadError } from "@/components/ui/states";
 import { useGymData } from "@/lib/data/hooks";
-import { activeExercises, vmGroups } from "@/lib/domain/selectors";
+import { activeExercises, vmAvatar, vmGroups } from "@/lib/domain/selectors";
 
 export default function ExercisesPage() {
   const router = useRouter();
@@ -17,11 +18,13 @@ export default function ExercisesPage() {
   const groups = useMemo(() => (data ? vmGroups(data, search) : []), [data, search]);
   const hasExercises = !!data && activeExercises(data).length > 0;
   const archivedCount = data ? data.exercises.length - activeExercises(data).length : 0;
+  const avatar = data ? vmAvatar(data.profile).key : null;
 
   return (
     <div className="gt-screen">
       <ScreenTop
         eyebrow={data?.profile.name ? `Hoi ${data.profile.name}` : "Hoi"}
+        avatar={avatar ? <Avatar motif={avatar} size={48} /> : undefined}
         title="Übungen"
         action={<IconButton icon="plus" label="Neue Übung" tone="fill" href="/uebung/neu" />}
       >

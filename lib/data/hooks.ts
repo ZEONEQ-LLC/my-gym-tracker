@@ -7,6 +7,7 @@
 // user is present, so nothing runs on the login screen.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { AvatarKey } from "@/lib/domain/avatars";
 import { Exercise, GymData, HistoryEntry, Profile } from "@/lib/domain/types";
 import { deleteOwnAccount } from "@/lib/supabase/account";
 import {
@@ -110,10 +111,19 @@ export function useDeleteHistoryEntry() {
 
 export function useUpdateProfile() {
   const userId = useUserId();
-  const m = useGymMutation(userId, (patch: Partial<Profile>) =>
+  const m = useGymMutation(userId, (patch: Partial<Omit<Profile, "avatar">>) =>
     getRepository().updateProfile(userId as string, patch),
   );
-  return (patch: Partial<Profile>) => m.mutateAsync([patch]);
+  return (patch: Partial<Omit<Profile, "avatar">>) => m.mutateAsync([patch]);
+}
+
+/** Set or clear the avatar. Throws with a German message; the cache stays as it was. */
+export function useSetProfileAvatar() {
+  const userId = useUserId();
+  const m = useGymMutation(userId, (avatar: AvatarKey | null) =>
+    getRepository().setProfileAvatar(userId as string, avatar),
+  );
+  return (avatar: AvatarKey | null) => m.mutateAsync([avatar]);
 }
 
 export function useReplaceAll() {

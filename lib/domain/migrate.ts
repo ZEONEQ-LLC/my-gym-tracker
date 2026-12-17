@@ -88,6 +88,7 @@ function migrateProfile(raw: unknown): Profile {
     goal: typeof p.goal === "string" ? p.goal : base.goal,
     warmup: typeof p.warmup === "string" ? p.warmup : base.warmup,
     accent,
+    avatar: null,
   };
 }
 

@@ -4,7 +4,8 @@
 // the active theme applies automatically.
 
 import { fmtBarLabel, fmtDate, fmtDateLong, fmtDay, fmtMon, fmtMonLong, fmtRel, isoOf, parseD, todayISO, weekStart } from "./date";
-import { DEFAULT_VARIANT, Exercise, GymData, HistoryEntry, SetEntry } from "./types";
+import { AVATARS, type AvatarKey, isAvatarKey } from "./avatars";
+import { DEFAULT_VARIANT, Exercise, GymData, HistoryEntry, Profile, SetEntry } from "./types";
 
 const ACCENT = "var(--accent, #117a57)";
 
@@ -477,6 +478,31 @@ export function vmProgress(data: GymData): ProgressVM {
     weekGoal,
     weeks,
     exercises: progEx.slice(0, 6),
+  };
+}
+
+// ---------- avatar ----------
+
+export type AvatarVM = { key: AvatarKey | null; label: string | null; spoken: string };
+
+/** The avatar to draw. A null or unknown key (newer catalogue, old build) shows none. */
+export function vmAvatar(profile: Profile): AvatarVM {
+  const a = AVATARS.find((x) => x.key === profile.avatar);
+  return a ? { key: a.key, label: a.label, spoken: `Avatar ${a.label}` } : { key: null, label: null, spoken: "Kein Avatar" };
+}
+
+/** Choices on Profil: «Keiner» first, then the visible catalogue. `value` is the resolved key. */
+export function vmAvatarOptions(profile: Profile): {
+  value: AvatarKey | null;
+  options: { key: AvatarKey | null; label: string; spoken: string }[];
+} {
+  const visible = AVATARS.filter((a) => !("hidden" in a && a.hidden) || a.key === profile.avatar);
+  return {
+    value: isAvatarKey(profile.avatar) ? profile.avatar : null,
+    options: [
+      { key: null, label: "Keiner", spoken: "Kein Avatar" },
+      ...visible.map((a) => ({ key: a.key, label: a.label, spoken: `Avatar ${a.label}` })),
+    ],
   };
 }
 
