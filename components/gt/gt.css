@@ -144,11 +144,11 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-ex.is-selected::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-plate); box-shadow: inset 0 0 0 3px var(--ink); pointer-events: none; }
 .gt-ex :is(.gt-ex__open, .gt-ex__log) { border: 0; background: none; color: inherit; cursor: pointer; text-align: left; border-radius: var(--radius-plate); }
 .gt-ex__open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 0 12px 16px; }
-.gt-ex__open > .gt-load { margin-left: auto; text-align: right; }
 /* Photo in the list: a square tile, so the whole machine stays recognisable instead of a slice.
    Its size comes only from --photo (it beats PhotoSlot's inline size). */ .gt-ex__open > .gt-photo { --photo: 72px; align-self: center; width: var(--photo) !important; height: var(--photo) !important; position: relative; } .gt-ex__open > .gt-photo img { position: absolute; inset: 0; } .gt-ex .gt-load { flex: none; } .gt-ex .num-lg { font-size: 28px; }
-.gt-ex__text { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.gt-ex__name { font-family: var(--font-display); font-variation-settings: "wght" 720, "wdth" 92; font-size: 19px; line-height: 1.16; text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; }
+.gt-ex__text { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; align-items: center; }
+.gt-ex__text > :not(.gt-load) { grid-column: 1; } .gt-ex__text > .gt-load { grid-column: 2; grid-row: 1 / span 3; text-align: right; }
+.gt-ex__name { font-family: var(--font-display); font-variation-settings: "wght" 720, "wdth" 92; font-size: 19px; line-height: 1.16; text-wrap: balance; overflow-wrap: anywhere; hyphens: manual; }
 .gt-ex__text > .caption { color: var(--ink-2); }
 .gt-ex .gt-ex__set { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 4px; color: var(--ink); } .gt-ex__set span { white-space: nowrap; }
 .gt-ex__set b { font-size: 16px; font-variation-settings: "wght" 760, "wdth" 96; }
@@ -159,29 +159,22 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-ex--done .gt-ex__hole { background: var(--accent); color: var(--on-accent); box-shadow: none; }
 .gt-ex--partial .gt-ex__hole { background: conic-gradient(var(--accent) 0 50%, transparent 50%), var(--app); }
 .gt-ex--partial .gt-ex__hole b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); color: var(--ink); }
-/* Narrow cards: the name gets the whole width and the kg number moves below it, on the right.
-   Cards with a photo do this from 520px down (the settings then run under the number too),
-   cards without one only on small phones. On small phones a card with a photo puts the number on its own line. */
+/* Narrow cards (520px and less), the same rule for every card of that width, with or without photo:
+   the name takes the whole width, the status line never wraps (Bild 01: «vor 11 Wochen» stays whole),
+   and the kg number stands beside it only while both fit; otherwise it moves to its own line, on the right. */
 .gt-ex { container: ex / inline-size; }
 @container ex (max-width: 520px) {
-  .gt-ex__open:has(> .gt-photo) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1px 12px; align-content: center; }
-  .gt-ex__open:has(> .gt-photo) > .gt-photo { grid-row: 1 / span 3; --photo: 60px; }
-  .gt-ex__open:has(> .gt-photo) > .gt-ex__text { display: contents; }
-  .gt-ex__open:has(> .gt-photo) .gt-ex__name { grid-column: 2 / -1; }
-  .gt-ex__open:has(> .gt-photo) .gt-ex__text > :not(.gt-ex__name) { grid-column: 2; }
-  .gt-ex__open:has(> .gt-photo) .gt-ex__text > .gt-ex__set { grid-column: 2 / -1; }
-  .gt-ex__open:has(> .gt-photo) > .gt-load { grid-column: 3; grid-row: 2; }
+  .gt-ex__text { display: flex; flex-wrap: wrap; align-items: baseline; }
+  .gt-ex__text > :is(.gt-ex__name, .gt-ex__set) { flex: 1 0 100%; }
+  .gt-ex__text > .gt-ex__when { flex: none; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gt-ex__text > .gt-load { flex: none; margin-left: auto; }
+  .gt-ex__open > .gt-photo { --photo: 60px; }
 }
+/* Small phones: smaller photo and log hole, so a long name keeps its word whole more often. */
 @container ex (max-width: 340px) {
-  .gt-ex__open { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; align-content: center; }
-  .gt-ex__open > .gt-ex__text { display: contents; }
-  .gt-ex__open .gt-ex__name { grid-column: 1 / -1; }
-  .gt-ex__open .gt-ex__text > * { grid-column: 1; }
-  .gt-ex__open > .gt-load { grid-column: 2; grid-row: 2 / span 2; }
-  .gt-ex__open:has(> .gt-photo) { grid-template-columns: auto minmax(0, 1fr); }
-  .gt-ex__open:has(> .gt-photo) > .gt-photo { grid-row: 1 / span 4; --photo: 56px; }
-  .gt-ex__open:has(> .gt-photo) .gt-ex__text > *, .gt-ex__open:has(> .gt-photo) .gt-ex__set { grid-column: 2; }
-  .gt-ex__open:has(> .gt-photo) > .gt-load { grid-column: 2; grid-row: 4; justify-self: start; text-align: left; margin: 2px 0 0; }
+  .gt-ex__open { gap: 10px; padding-left: 14px; } .gt-ex__open > .gt-photo { --photo: 48px; }
+  .gt-ex__log { width: 58px; } .gt-ex__hole { width: 44px; height: 44px; }
+  .gt-ex__name { font-size: 18px; hyphens: auto; }
 }
 
 .gt-set { background: var(--surface); border-radius: var(--radius-plate); color: var(--ink); padding: 8px; box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow var(--dur-snap); }
