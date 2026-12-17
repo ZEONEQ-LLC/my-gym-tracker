@@ -43,14 +43,14 @@ export function ExerciseCard({ name, when, kg, max, photo, settings, state = "op
         {photo ? <PhotoSlot src={photo} size={56} /> : null}
         <span className="gt-ex__text">
           <span className="gt-ex__name">{name}</span>
-          <span className="caption">{when}</span>
+          <span className="gt-ex__when caption">{when}</span>
+          {kg ? <LoadNumber kg={kg} max={max ?? kg} size="lg" /> : null}
           {settings?.length ? (
             <span className="gt-ex__set caption">
               {settings.slice(0, 3).map((s) => <span key={s.name}>{s.name} <b className="gt-num">{s.value}</b></span>)}
             </span>
           ) : null}
         </span>
-        {kg ? <LoadNumber kg={kg} max={max ?? kg} size="lg" /> : null}
       </Press>
       <Press className="gt-ex__log" href={logHref} onClick={onLog}
         aria-label={state === "done" ? `${name}: erledigt, weiteren Satz eintragen` : state === "partial" ? `${name}: ${progress} erledigt, Training eintragen` : `${name}: Training eintragen`}>
