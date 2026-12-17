@@ -1,6 +1,6 @@
 "use client";
 
-import { EmptyState as GtEmptyState, Notice } from "@/components/gt/shell";
+import { Notice } from "@/components/gt/shell";
 
 /** One quiet line while data loads or when a search finds nothing. */
 export function CenteredNote({ children }: { children: React.ReactNode }) {
@@ -9,11 +9,6 @@ export function CenteredNote({ children }: { children: React.ReactNode }) {
       {children}
     </div>
   );
-}
-
-/** Empty list without a next step. With a next step use EmptyState from components/gt. */
-export function EmptyState({ title, hint }: { title: string; hint?: string }) {
-  return <GtEmptyState title={title}>{hint}</GtEmptyState>;
 }
 
 /**

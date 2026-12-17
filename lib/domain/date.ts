@@ -81,3 +81,11 @@ export function todayMidnight(): Date {
   t.setHours(0, 0, 0, 0);
   return t;
 }
+
+/** ISO 8601 calendar week of a local date: weeks start on Monday, week 1 holds the year's first Thursday (so 31.12. can be week 1 and 1.1. week 53). */
+export function isoWeek(d: Date): number {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  const yearStart = Date.UTC(t.getUTCFullYear(), 0, 1);
+  return Math.ceil(((t.getTime() - yearStart) / 86400000 + 1) / 7);
+}

@@ -151,12 +151,16 @@ export function Notice({ kind = "info", title, children, action, onAction }: {
 }
 
 /** Leerer Zustand: sagt, was als Nächstes zu tun ist. */
-export function EmptyState({ title, children, action, onAction }: { title: string; children: React.ReactNode; action?: string; onAction?: () => void }) {
+export function EmptyState({ title, children, action, onAction, href, icon = "plus" }: {
+  title: string; children: React.ReactNode; action?: string; onAction?: () => void;
+  /** Ziel des Knopfs als Link, statt onAction. */
+  href?: string; icon?: IconName;
+}) {
   return (
     <div className="gt-empty">
       <span className="gt-empty__holes" aria-hidden><i /><i /><i /><i /><i /></span>
       <p className="title">{title}</p><p className="text">{children}</p>
-      {action ? <Button icon="plus" onClick={onAction}>{action}</Button> : null}
+      {action ? <Button icon={icon} href={href} onClick={onAction}>{action}</Button> : null}
     </div>
   );
 }
