@@ -14,7 +14,8 @@ function subscribe(onChange: () => void) {
   return () => mq?.removeEventListener?.("change", onChange);
 }
 
-function snapshot(): boolean {
+/** Read once, outside React (e.g. in the install hint's store). */
+export function isStandalone(): boolean {
   // navigator.standalone: older iPhones, which don't report the display mode.
   return (
     window.matchMedia?.(QUERY).matches === true ||
@@ -23,5 +24,5 @@ function snapshot(): boolean {
 }
 
 export function useStandalone(): boolean {
-  return useSyncExternalStore(subscribe, snapshot, () => false);
+  return useSyncExternalStore(subscribe, isStandalone, () => false);
 }

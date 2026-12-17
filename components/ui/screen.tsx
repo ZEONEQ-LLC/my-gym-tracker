@@ -7,7 +7,7 @@
 // screen brings its own .gt-app and <main>.
 
 import { useRouter } from "next/navigation";
-import { createContext, useContext } from "react";
+import { createContext, useCallback, useContext } from "react";
 import { ScreenHeader as GtScreenHeader } from "@/components/gt/shell";
 import { cn } from "@/lib/cn";
 
@@ -42,8 +42,35 @@ type ScreenHeaderProps = {
   reveal?: boolean;
 };
 
+/**
+ * Whether «back» stays in the app. False when the app started on this screen
+ * (home screen app, link from an e-mail, new tab, reload): then the history
+ * has nothing of the app behind it, and in the installed app there is no
+ * browser button either.
+ */
+function cameFromApp(): boolean {
+  // Navigation API (Chromium, newer Safari): is there an entry of this site behind this one?
+  const navigation = (window as Window & { navigation?: { canGoBack?: unknown } }).navigation;
+  if (typeof navigation?.canGoBack === "boolean") return navigation.canGoBack;
+  // Older browsers: reached by client-side navigation if the document was loaded for another
+  // path (document.referrer does not change on client-side navigation).
+  const nav = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+  const loadedHere = !nav || new URL(nav.name).pathname === window.location.pathname;
+  const fromApp = !loadedHere || document.referrer.startsWith(window.location.origin + "/");
+  return fromApp && window.history.length > 1;
+}
+
+/** «Back» to where the user came from; without such a place, to `fallback` (the list). */
+export function useBack(fallback = "/"): () => void {
+  const router = useRouter();
+  return useCallback(() => {
+    if (cameFromApp()) router.back();
+    else router.replace(fallback);
+  }, [router, fallback]);
+}
+
 /** Sticky top bar; «back» returns to where the user came from. */
 export function ScreenHeader({ onBack, right, ...rest }: ScreenHeaderProps) {
-  const router = useRouter();
-  return <GtScreenHeader {...rest} onBack={onBack ?? (() => router.back())} action={right} />;
+  const back = useBack();
+  return <GtScreenHeader {...rest} onBack={onBack ?? back} action={right} />;
 }

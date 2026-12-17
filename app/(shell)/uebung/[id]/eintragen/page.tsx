@@ -3,7 +3,7 @@
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { SessionScreen } from "@/components/exercise/session-fields";
-import { Screen, ScreenHeader } from "@/components/ui/screen";
+import { Screen, ScreenHeader, useBack } from "@/components/ui/screen";
 import { CenteredNote, LoadError } from "@/components/ui/states";
 import { useAddHistoryEntry, useGymData } from "@/lib/data/hooks";
 import { buildLogDraft, keyFor, logHasValidSet, parseLogSets, type LogDraft } from "@/lib/domain/drafts";
@@ -35,7 +35,7 @@ export default function LogPage() {
 }
 
 function LogForm({ exercise, initialVariant }: { exercise: Exercise; initialVariant: string | null }) {
-  const router = useRouter();
+  const back = useBack();
   const addHistoryEntry = useAddHistoryEntry();
   const { refetch } = useGymData();
   const [variantKey, setVariantKey] = useState(() => keyFor(exercise, initialVariant));
@@ -74,13 +74,13 @@ function LogForm({ exercise, initialVariant }: { exercise: Exercise; initialVari
         sets,
         note: draft.note,
       });
-      router.back();
+      back();
     } catch (e) {
       // 23505 (unique violation): an earlier attempt with this id did reach
       // the database, only its answer got lost. The training is saved.
       if ((e as { code?: string } | null)?.code === "23505") {
         await refetch();
-        router.back();
+        back();
         return;
       }
       setSaving(false);

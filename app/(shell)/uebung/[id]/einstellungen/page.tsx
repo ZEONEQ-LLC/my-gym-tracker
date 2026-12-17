@@ -7,7 +7,7 @@ import { CategoryField } from "@/components/exercise/category-field";
 import { GoalFields, SettingsFields } from "@/components/exercise/settings-fields";
 import { Button, TextField } from "@/components/gt/controls";
 import { Notice } from "@/components/gt/shell";
-import { Screen, ScreenHeader } from "@/components/ui/screen";
+import { Screen, ScreenHeader, useBack } from "@/components/ui/screen";
 import { CenteredNote, LoadError } from "@/components/ui/states";
 import { StickyCta } from "@/components/ui/sticky-cta";
 import { useGymData, useUpsertExercise } from "@/lib/data/hooks";
@@ -58,6 +58,7 @@ function EditForm({ exercise, variantKey, categories, onBeforeDelete }: {
   onBeforeDelete: () => void;
 }) {
   const router = useRouter();
+  const back = useBack();
   const upsertExercise = useUpsertExercise();
   const [draft, setDraft] = useState<EditDraft>(() => buildEditDraft(exercise, variantKey));
   const [saving, setSaving] = useState(false);
@@ -83,7 +84,7 @@ function EditForm({ exercise, variantKey, categories, onBeforeDelete }: {
     setFailed(false);
     try {
       await upsertExercise(applyEditDraft(exercise, variantKey, draft, categories));
-      router.back();
+      back();
     } catch {
       setSaving(false);
       setFailed(true);
