@@ -3,7 +3,7 @@
 // Verlauf (design v2, Paket 5, Bild 06): one number in the head, lists below.
 // No dashboard: no praise, no blame, no flame.
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Button } from "@/components/gt/controls";
 import { DeltaChip, StatRow, WeekRhythm } from "@/components/gt/history";
 import { EmptyState, ScreenTop } from "@/components/gt/shell";
@@ -93,8 +93,10 @@ export default function VerlaufPage() {
 
 /** The biggest gain, large; without one the training days. */
 function Head({ head }: { head: ProgressHeadVM }) {
+  const number = head.kind === "gain" ? "+" + head.kg : String(head.count);
+  // --len lets the big number shrink so «+102.5 kg» still fits at 320px.
   return (
-    <p className="gt-gain">
+    <p className="gt-gain" style={{ "--len": number.length } as CSSProperties}>
       <span className="title">{head.title}</span>
       {head.kind === "gain" ? (
         <span className="num-xl gt-num">

@@ -338,8 +338,9 @@ export type SessionListVM = {
   note: string;
 };
 
+/** Row key of a training: its variant, or DEFAULT_VARIANT for exercises without variants (and for old entries without a name). */
 function variantKeyOf(ex: Exercise, e: HistoryEntry): string {
-  return ex.variants?.length ? e.variant : DEFAULT_VARIANT;
+  return ex.variants?.length && e.variant ? e.variant : DEFAULT_VARIANT;
 }
 
 /** All trainings, newest first. Archived exercises and variants count too. */
@@ -348,11 +349,15 @@ export function vmSessions(data: GymData): SessionListVM[] {
   let i = 0;
   for (const ex of data.exercises) for (const e of ex.history || []) all.push({ ex, e, i: i++ });
   all.sort((a, b) => (a.e.date === b.e.date ? b.i - a.i : a.e.date < b.e.date ? 1 : -1));
+  // Own best per exercise or variant, grouped like the progress rows (for normal data the same as bestTopWeight).
   const best = new Map<string, number>();
+  for (const { ex, e } of all) {
+    const id = ex.id + "\u0000" + variantKeyOf(ex, e);
+    best.set(id, Math.max(best.get(id) ?? 0, topW(e.sets)));
+  }
   return all.map(({ ex, e }) => {
     const key = variantKeyOf(ex, e);
     const id = ex.id + "\u0000" + key;
-    if (!best.has(id)) best.set(id, bestTopWeight(ex, key));
     return {
       id: ex.id + "/" + e.id,
       href: `/uebung/${encodeURIComponent(ex.id)}/training/${encodeURIComponent(e.id)}`,
@@ -418,7 +423,11 @@ export function progressRows(data: GymData): ProgressRowVM[] {
       byKey.set(k, [...(byKey.get(k) || []), e]);
     }
     for (const [k, list] of byKey) {
-      const chron = list.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      // Same day: the later entry in history counts as the later training, as in vmSessions.
+      const chron = list
+        .map((e, i) => ({ e, i }))
+        .sort((a, b) => (a.e.date < b.e.date ? -1 : a.e.date > b.e.date ? 1 : a.i - b.i))
+        .map((x) => x.e);
       const d = progressDelta(chron);
       rows.push({
         key: ex.id + "/" + k,
