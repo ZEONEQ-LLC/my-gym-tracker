@@ -19,7 +19,10 @@ export default function EditSettingsPage() {
   const { id } = useParams<{ id: string }>();
   const queryVariant = useSearchParams().get("v");
   const { data, isPending, isError, isFetching, refetch } = useGymData();
-  const exercise = data?.exercises.find((e) => e.id === id);
+  // While deleting, the screen keeps the exercise it shows: the cache drops it
+  // before the screen navigates away, which would flash «Übung nicht gefunden.».
+  const [deleting, setDeleting] = useState<Exercise | null>(null);
+  const exercise = data?.exercises.find((e) => e.id === id) ?? (deleting?.id === id ? deleting : undefined);
 
   if (isPending || !data || !exercise) {
     return (
@@ -43,11 +46,17 @@ export default function EditSettingsPage() {
       exercise={exercise}
       variantKey={variantKey}
       categories={groupOrder(data.exercises)}
+      onBeforeDelete={() => setDeleting(exercise)}
     />
   );
 }
 
-function EditForm({ exercise, variantKey, categories }: { exercise: Exercise; variantKey: string; categories: string[] }) {
+function EditForm({ exercise, variantKey, categories, onBeforeDelete }: {
+  exercise: Exercise;
+  variantKey: string;
+  categories: string[];
+  onBeforeDelete: () => void;
+}) {
   const router = useRouter();
   const upsertExercise = useUpsertExercise();
   const [draft, setDraft] = useState<EditDraft>(() => buildEditDraft(exercise, variantKey));
@@ -112,6 +121,7 @@ function EditForm({ exercise, variantKey, categories }: { exercise: Exercise; va
       ) : null}
       <ArchiveActions
         exercise={exercise}
+        onBeforeDelete={onBeforeDelete}
         onDone={(outcome) => {
           if (outcome !== "restored") router.replace("/");
         }}

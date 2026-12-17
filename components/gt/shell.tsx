@@ -106,10 +106,11 @@ export function Sheet({ open, title, aside, onClose, children, actions, initialF
   const id = React.useId();
   const inline = React.useContext(SheetInline);
   const close = useLatest(onClose);
+  const focusTarget = useLatest(initialFocus);
   React.useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
-    const field = initialFocus === "field" ? ref.current?.querySelector<HTMLElement>("input:not([type=hidden]),textarea") : null;
+    const field = focusTarget.current === "field" ? ref.current?.querySelector<HTMLElement>("input:not([type=hidden]),textarea") : null;
     (field ?? ref.current)?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") close.current();
@@ -122,9 +123,7 @@ export function Sheet({ open, title, aside, onClose, children, actions, initialF
     };
     document.addEventListener("keydown", key);
     return () => { document.removeEventListener("keydown", key); before?.focus?.({ preventScroll: true }); };
-    // initialFocus only counts when the Sheet opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [close, open]);
+  }, [close, focusTarget, open]);
   if (!open) return null;
   const sheet = (
     <div className="gt-sheet" onClick={(e) => e.target === e.currentTarget && onClose()}>

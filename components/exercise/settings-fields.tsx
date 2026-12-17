@@ -3,7 +3,7 @@
 // Shared by Einstellungen and Neue Übung (Paket 4): the machine's properties
 // as rails or text fields, edited in one Sheet, and the target as two steppers.
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button, IconButton, Stepper, TextField } from "@/components/gt/controls";
 import { SettingRail } from "@/components/gt/settings";
 import { Sheet } from "@/components/gt/shell";
@@ -31,6 +31,7 @@ export function SettingsFields({ rows, setRows, heading }: {
 }) {
   const [edit, setEdit] = useState<Edit | null>(null);
   const formId = useId();
+  const card = useRef<HTMLDivElement>(null);
 
   const open = (r: ParamDraft | null) =>
     setEdit(r ? { id: r.id, name: r.name, value: r.value, error: null } : { id: null, name: "", value: "", error: null });
@@ -48,12 +49,14 @@ export function SettingsFields({ rows, setRows, heading }: {
     const id = edit?.id;
     if (id) setRows((rs) => withParamRemoved(rs, id));
     setEdit(null);
+    // The pencil that opened the Sheet is gone with its row: focus «Eigenschaft hinzufügen» instead of the page.
+    requestAnimationFrame(() => card.current?.querySelector<HTMLElement>(":scope > .gt-btn")?.focus());
   }
 
   return (
     <section>
       {heading ? <h2 className="label gt-dim gt-screen__h">{heading}</h2> : null}
-      <div className="gt-card gt-card--rails">
+      <div ref={card} className="gt-card gt-card--rails">
         {rows.length === 0 ? (
           <p className="caption gt-dim">Was du am Gerät einstellst, zum Beispiel Sitz 4 oder Griff breit.</p>
         ) : null}
@@ -99,7 +102,7 @@ export function SettingsFields({ rows, setRows, heading }: {
       >
         <form id={formId} className="gt-sheet-form" onSubmit={submit} noValidate>
           <TextField
-            label="Name"
+            label="Name der Eigenschaft"
             placeholder="Sitz"
             value={edit?.name ?? ""}
             error={edit?.error ?? undefined}

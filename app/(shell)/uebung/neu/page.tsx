@@ -17,6 +17,7 @@ import {
   categoryError,
   newExerciseDraft,
   newVariantRowErrors,
+  withVariantRowsAdded,
   type NewExerciseDraft,
   type ParamDraft,
 } from "@/lib/domain/drafts";
@@ -56,10 +57,7 @@ export default function NewExercisePage() {
     setDraft((d) => ({ ...d, ...p }));
   }
   function addVariants() {
-    setDraft((d) => {
-      const next = (n: number) => ({ id: "v" + (d.variantRows.reduce((m, r) => Math.max(m, parseInt(r.id.slice(1), 10) + 1), 0) + n), name: "" });
-      return { ...d, variantRows: d.variantRows.length ? [...d.variantRows, next(0)] : [next(0), next(1)] };
-    });
+    setDraft((d) => ({ ...d, variantRows: withVariantRowsAdded(d.variantRows) }));
   }
 
   async function save() {

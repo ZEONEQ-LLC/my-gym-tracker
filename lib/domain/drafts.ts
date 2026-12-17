@@ -100,7 +100,8 @@ export function paramsToSettings(rows: ParamDraft[]): Record<string, string> {
 
 /** Target sets/reps from the draft: a whole number from 1, else the fallback. */
 export function parseTarget(raw: string, fallback: number): number {
-  return Math.max(1, parseInt(raw, 10) || fallback);
+  const n = parseInt(raw, 10);
+  return Number.isFinite(n) ? Math.max(1, n) : fallback;
 }
 
 // ---------- category ----------
@@ -131,12 +132,15 @@ export type EditDraft = {
   category: CategoryDraft;
 };
 
+/** One «Variante» field while creating; `id` keeps the React key stable when a row is removed. */
+export type VariantRow = { id: string; name: string };
+
 export type NewExerciseDraft = {
   name: string;
   category: CategoryDraft;
   photo: string | null;
   /** Empty: an exercise without variants. */
-  variantRows: { id: string; name: string }[];
+  variantRows: VariantRow[];
   targetSets: string;
   targetReps: string;
   paramRows: ParamDraft[];
@@ -255,9 +259,20 @@ export function newExerciseDraft(): NewExerciseDraft {
 }
 
 /** Errors per variant row (same texts as on the Varianten screen), or null. Empty rows are left out on save. */
+/** «Varianten hinzufügen»: the first tap adds two rows (one variant alone is no choice), later taps one. */
+export function withVariantRowsAdded(rows: VariantRow[]): VariantRow[] {
+  const next = (k: number) => ({ id: "v" + (rows.reduce((m, r) => Math.max(m, parseInt(r.id.slice(1), 10) + 1 || 0), 0) + k), name: "" });
+  return rows.length ? [...rows, next(0)] : [next(0), next(1)];
+}
+
+/**
+ * One message per row. Empty rows are ignored, unless exactly one name is
+ * left: a single variant is no choice, so the first empty row (or that name)
+ * asks for a second one.
+ */
 export function newVariantRowErrors(rows: { name: string }[]): (string | null)[] {
   const seen = new Set<string>();
-  return rows.map((r) => {
+  const errors = rows.map((r): string | null => {
     const lower = r.name.trim().toLowerCase();
     if (!lower) return null;
     if (lower === DEFAULT_VARIANT) return "Dieser Name ist reserviert.";
@@ -265,6 +280,12 @@ export function newVariantRowErrors(rows: { name: string }[]): (string | null)[]
     seen.add(lower);
     return null;
   });
+  if (seen.size === 1 && !errors.some(Boolean)) {
+    const empty = rows.findIndex((r) => !r.name.trim());
+    if (empty >= 0) errors[empty] = "Gib der zweiten Variante einen Namen.";
+    else errors[rows.findIndex((r) => r.name.trim())] = "Eine Variante allein braucht es nicht. Füge eine zweite hinzu oder entferne sie.";
+  }
+  return errors;
 }
 
 /** The exercise to create. Every variant starts with the same settings. */
