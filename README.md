@@ -65,7 +65,8 @@ Tab-Shell (`Übungen` / `Verlauf` / `Profil`) plus gepushte Sub-Screens:
 
 | Route | Screen |
 |---|---|
-| `/login` | Anmelden / Registrieren (einzige öffentliche Route) |
+| `/willkommen` | Landingpage, abgemeldet auch unter `/` |
+| `/login`, `/registrieren` | Anmelden und Konto erstellen (gleiches Formular) |
 | `/` | Übungsliste (nach Kategorie gruppiert, Quick-Log, Done-today) |
 | `/verlauf` | Verlauf: Stats, Wochen-Serie, Konsequenz-Chart, Fortschritt, alle Trainings |
 | `/profil` | Name/Ziel/Aufwärmen, Konto/Abmelden, Dev-Tools (Seed/Reset) |
@@ -90,7 +91,7 @@ Der gesamte Zustand eines Nutzers (`GymData = { exercises, profile }`) wird übe
 
 ## Auth & Zugriffsschutz
 
-- **`proxy.ts`** (Next 16, früher `middleware.ts`) erneuert bei jedem Request die Session und schützt die Routen: nicht angemeldet → `/login`; angemeldet auf `/login` → `/`.
+- **`proxy.ts`** (Next 16, früher `middleware.ts`) erneuert bei jedem Request die Session und schützt die Routen: nicht angemeldet auf `/` → Landingpage (Rewrite auf `/willkommen`), auf allen anderen Routen → `/login`; angemeldet auf `/login` oder `/registrieren` → `/`. Die installierte App startet auf `/?app` und überspringt die Landingpage.
 - **Row-Level-Security:** Jede Tabelle hat `user_id` → `auth.users`; Policies erlauben select/insert/update/delete nur bei `auth.uid() = user_id`.
 - **Profil-Trigger:** `handle_new_user` legt bei jeder Registrierung automatisch ein Profil an (`security definer`, `search_path = ''`).
 
