@@ -162,4 +162,4 @@ Main session: Opus, medium effort. Use xhigh or max only after two failed attemp
 - **Node 26 (current LTS) everywhere:** `engines` `26.x` (Vercel uses it), the CI and `docker/Dockerfile`. Until the owner has moved to the new container, the local one still runs Node 24; npm only warns.
 - **TypeScript stays on 6.x:** `typescript-eslint` (peer `<6.1.0`) crashes on TS 7, even though `next build` and `tsc` work with it.
 - **ESLint stays on 9.x:** `eslint-config-next`'s bundled `eslint-plugin-react`, `-import` and `-jsx-a11y` only declare support up to ESLint 9.
-- **`npm audit`:** production deps are clean; the remaining moderate findings are dev-only (`typescript-eslint` → `minimatch@10`) with no upstream fix yet. Don't force them with `overrides`.
+- **`npm audit`:** clean, dev dependencies included (16.12.2026, after `npm audit fix` without `--force`). Don't force fixes with `overrides`.
