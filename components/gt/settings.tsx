@@ -74,12 +74,16 @@ export function SettingsPlate({ settings, onEdit }: { settings: Setting[]; onEdi
 }
 
 /** Foto des Geräts oder Platz dafür. */
-export function PhotoSlot({ src, alt = "", size = 64, onPick }: { src?: string | null; alt?: string; size?: number; onPick?: () => void }) {
+export function PhotoSlot({ src, alt = "", size = 64, onPick, label }: {
+  src?: string | null; alt?: string; size?: number; onPick?: () => void;
+  /** Gesprochener Name des Knopfs, wenn Tippen etwas anderes tut als ersetzen oder aufnehmen. */
+  label?: string;
+}) {
   // eslint-disable-next-line @next/next/no-img-element -- Data-URL aus der Datenbank
   const inner = src ? <img src={src} alt={alt} /> : <Icon name="kamera" size={size > 70 ? 28 : 22} />;
   const style = { width: size, height: size };
   return onPick
-    ? <button type="button" className={cx("gt-photo", !src && "gt-photo--empty")} style={style} onClick={onPick} aria-label={src ? "Foto ersetzen" : "Foto aufnehmen"}>{inner}</button>
+    ? <button type="button" className={cx("gt-photo", !src && "gt-photo--empty")} style={style} onClick={onPick} aria-label={label ?? (src ? "Foto ersetzen" : "Foto aufnehmen")}>{inner}</button>
     : <span className={cx("gt-photo", !src && "gt-photo--empty")} style={style}>{inner}</span>;
 }
 

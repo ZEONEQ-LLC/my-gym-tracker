@@ -3,7 +3,7 @@
 // objects ready for rendering. Accent fills use the CSS variable `--accent` so
 // the active theme applies automatically.
 
-import { fmtBarLabel, fmtDate, fmtDateLong, fmtDay, fmtMon, fmtRel, isoOf, parseD, todayISO, weekStart } from "./date";
+import { fmtBarLabel, fmtDate, fmtDateLong, fmtDay, fmtMon, fmtMonLong, fmtRel, isoOf, parseD, todayISO, weekStart } from "./date";
 import { DEFAULT_VARIANT, Exercise, GymData, HistoryEntry, SetEntry } from "./types";
 
 const ACCENT = "var(--accent, #117a57)";
@@ -108,7 +108,7 @@ function listCard(d: Exercise, today: string): ListCardVM {
   const state = p.complete ? "done" : p.done > 0 ? "partial" : "open";
   const shown = d.variants?.length ? (p.open[0] ?? d.variants[0]) : DEFAULT_VARIANT;
   const newest = (d.history || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
-  const ofShown = newest.filter((e) => !d.variants || e.variant === shown);
+  const ofShown = newest.filter((e) => !d.variants?.length || e.variant === shown);
   const settings = Object.entries(d.settings?.[shown] ?? {})
     .map(([name, value]) => ({ name, value: String(value ?? "").trim() }))
     .filter((s) => s.value && s.value !== "—");
@@ -168,92 +168,103 @@ export function isDoneToday(ex: Exercise): boolean {
   return progressToday(ex).complete;
 }
 
-// ---------- exercise detail (Übungsdetail) ----------
+// ---------- progress delta (shared by Gerät and Verlauf) ----------
 
-export type ParamRowVM = { name: string; display: string; filled: boolean };
-export type HistoryRowVM = {
+export type DeltaKind = "up" | "down" | "hold" | "new";
+
+/**
+ * Change of the top weight between the first and the last training, in
+ * chronological order. One training is "new"; no change is "hold".
+ */
+export function progressDelta(chron: HistoryEntry[]): { kind: DeltaKind; kg: number } {
+  if (chron.length < 2) return { kind: "new", kg: 0 };
+  const kg = topW(chron[chron.length - 1].sets) - topW(chron[0].sets);
+  return { kind: kg > 0 ? "up" : kg < 0 ? "down" : "hold", kg };
+}
+
+/** Text of gt's DeltaChip, next to its arrow icon: "15 kg", "gehalten", "neu". */
+export function deltaChipText(d: { kind: DeltaKind; kg: number }): string {
+  if (d.kind === "new") return "neu";
+  if (d.kind === "hold") return "gehalten";
+  return fmtNum(Math.abs(d.kg)) + " kg";
+}
+
+/** Decimal point, no trailing zeros: 22.5, 45. */
+function fmtNum(n: number): string {
+  return String(Math.round(n * 100) / 100);
+}
+
+// ---------- exercise detail (Gerät) ----------
+
+export type DetailSessionVM = {
   id: string;
-  date: string;
+  day: string;
+  month: string;
+  /** Distance to today, the session's title: "vor 5 Tagen". */
   rel: string;
   note: string;
-  hasNote: boolean;
-  sets: { label: string }[];
+  sets: SetEntry[];
 };
-export type BarVM = { h: number; weight: number; label: string; accent: boolean };
-export type VariantTabVM = { name: string; active: boolean };
 
 export type DetailVM = {
   group: string;
   name: string;
   photo: string | null;
   hasVariants: boolean;
-  variants: VariantTabVM[];
-  paramRows: ParamRowVM[];
-  hasParams: boolean;
+  variants: string[];
+  /** Settings of the shown variant; empty values stay ("" shows as a dash). */
+  settings: { name: string; value: string }[];
+  /** Target, e.g. "3 × 10". */
+  goal: string;
   note: string;
-  hasNote: boolean;
-  history: HistoryRowVM[];
-  hasHistory: boolean;
-  bars: BarVM[];
-  hasBars: boolean;
+  /** Newest training of the shown variant, if any. */
+  last: { rel: string; sets: SetEntry[] } | null;
+  /** Newest first. */
+  history: DetailSessionVM[];
+  /** Top weight of the last six trainings, oldest first. */
+  bars: { label: string; kg: number }[];
+  /** First to last bar. */
+  delta: { kind: DeltaKind; text: string };
+  /** Own best top weight in this exercise or variant (LoadNumber's max). */
   best: number;
-  targetText: string;
 };
 
 export function vmDetail(ex: Exercise, key: string): DetailVM {
-  const settings = (ex.settings && ex.settings[key]) || {};
-  const paramRows: ParamRowVM[] = Object.keys(settings).map((name) => {
-    const v = settings[name];
-    const filled = !!(v !== undefined && v !== null && String(v).trim() && String(v).trim() !== "—");
-    const display = v === undefined || v === null || String(v).trim() === "" ? "—" : String(v);
-    return { name, display, filled };
+  const raw = (ex.settings && ex.settings[key]) || {};
+  const settings = Object.keys(raw).map((name) => {
+    const v = String(raw[name] ?? "").trim();
+    return { name, value: v === "—" ? "" : v };
   });
 
-  const hist = (ex.history || []).filter((e) => (ex.variants ? e.variant === key : true));
-
+  const hist = (ex.history || []).filter((e) => (ex.variants?.length ? e.variant === key : true));
   const newest = hist.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
-  const history: HistoryRowVM[] = newest.map((e) => ({
+  const history: DetailSessionVM[] = newest.map((e) => ({
     id: e.id,
-    date: fmtDate(e.date),
+    day: fmtDay(e.date),
+    month: fmtMonLong(e.date),
     rel: fmtRel(e.date),
-    note: e.note || "",
-    hasNote: !!(e.note && e.note.trim()),
-    sets: e.sets.map((s) => ({ label: s.reps + " × " + s.weight + " kg" })),
+    note: (e.note || "").trim(),
+    sets: e.sets,
   }));
 
-  const chron = hist.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-6);
-  const maxW = Math.max(1, ...chron.map((e) => topW(e.sets)));
-  const bars: BarVM[] = chron.map((e, i) => {
-    const w = topW(e.sets);
-    return {
-      h: Math.round(26 + (w / maxW) * 74),
-      weight: w,
-      label: fmtBarLabel(e.date),
-      accent: i === chron.length - 1,
-    };
-  });
-
-  const best = hist.length ? Math.max(...hist.map((e) => topW(e.sets))) : 0;
-  const variants: VariantTabVM[] = ex.variants
-    ? ex.variants.map((v) => ({ name: v, active: v === key }))
-    : [];
+  const chron = newest.slice(0, 6).reverse();
+  const bars = chron.map((e) => ({ label: fmtBarLabel(e.date), kg: topW(e.sets) }));
+  const d = progressDelta(chron);
 
   return {
     group: ex.group,
     name: ex.name,
     photo: ex.photo || null,
-    hasVariants: !!ex.variants,
-    variants,
-    paramRows,
-    hasParams: paramRows.length > 0,
-    note: ex.note || "",
-    hasNote: !!(ex.note && ex.note.trim()),
+    hasVariants: !!ex.variants?.length,
+    variants: ex.variants ?? [],
+    settings,
+    goal: (ex.targetSets || 3) + " × " + (ex.targetReps || 10),
+    note: (ex.note || "").trim(),
+    last: newest[0] ? { rel: fmtRel(newest[0].date), sets: newest[0].sets } : null,
     history,
-    hasHistory: history.length > 0,
     bars,
-    hasBars: bars.length > 1,
-    best,
-    targetText: (ex.targetSets || 3) + " Sätze × " + (ex.targetReps || 10) + " Wdh",
+    delta: { kind: d.kind, text: deltaChipText(d) },
+    best: hist.length ? Math.max(...hist.map((e) => topW(e.sets))) : 0,
   };
 }
 
@@ -264,8 +275,12 @@ export type EntryVM = {
   /** Variant name, only when the exercise has variants. */
   variant: string | null;
   dateLong: string;
+  /** Day and month for questions about the training, e.g. "12. Juni". */
+  dateShort: string;
   rel: string;
   sets: { n: number; reps: number; weight: number }[];
+  /** Own best top weight in this exercise or variant (LoadNumber's max). */
+  best: number;
   setCount: number;
   topWeight: number;
   /** Σ reps × weight, formatted de-CH (e.g. "3’150"). */
@@ -280,10 +295,15 @@ export function vmEntry(ex: Exercise, entryId: string): EntryVM | null {
   const volume = e.sets.reduce((sum, s) => sum + (Number(s.reps) || 0) * (Number(s.weight) || 0), 0);
   return {
     exerciseName: ex.name,
-    variant: ex.variants ? e.variant : null,
+    variant: ex.variants?.length ? e.variant : null,
     dateLong: fmtDateLong(e.date),
+    dateShort: fmtDate(e.date),
     rel: fmtRel(e.date),
     sets: e.sets.map((s, i) => ({ n: i + 1, reps: s.reps, weight: s.weight })),
+    best: Math.max(
+      topW(e.sets),
+      ...(ex.history || []).filter((h) => !ex.variants?.length || h.variant === e.variant).map((h) => topW(h.sets)),
+    ),
     setCount: e.sets.length,
     topWeight: topW(e.sets),
     volumeText: Math.round(volume).toLocaleString("de-CH"),
@@ -414,25 +434,16 @@ export function vmProgress(data: GymData): ProgressVM {
     .map((d): ProgressExerciseVM | null => {
       const hist = (d.history || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
       if (!hist.length) return null;
-      const firstTop = topW(hist[0].sets);
-      const lastTop = topW(hist[hist.length - 1].sets);
       const best = Math.max(...hist.map((e) => topW(e.sets)));
-      const delta = lastTop - firstTop;
-      let deltaText: string;
-      let deltaKind: ProgressExerciseVM["deltaKind"];
-      if (hist.length === 1) {
-        deltaText = "Neu";
-        deltaKind = "new";
-      } else if (delta > 0) {
-        deltaText = "↑ +" + delta + " kg";
-        deltaKind = "up";
-      } else if (delta < 0) {
-        deltaText = "↓ " + Math.abs(delta) + " kg";
-        deltaKind = "down";
-      } else {
-        deltaText = "gehalten";
-        deltaKind = "hold";
-      }
+      const { kind: deltaKind, kg: delta } = progressDelta(hist);
+      const deltaText =
+        deltaKind === "new"
+          ? "Neu"
+          : deltaKind === "up"
+            ? "↑ +" + delta + " kg"
+            : deltaKind === "down"
+              ? "↓ " + Math.abs(delta) + " kg"
+              : "gehalten";
       return {
         name: d.name,
         best,

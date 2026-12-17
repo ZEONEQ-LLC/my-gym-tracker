@@ -56,9 +56,15 @@ export function fmtMon(iso: string): string {
     .replace(".", "");
 }
 
+/** Bar label, e.g. "7.5.". */
 export function fmtBarLabel(iso: string): string {
   const d = parseD(iso);
-  return d.getDate() + "." + (d.getMonth() + 1);
+  return d.getDate() + "." + (d.getMonth() + 1) + ".";
+}
+
+/** Full month name, e.g. "Juni". */
+export function fmtMonLong(iso: string): string {
+  return parseD(iso).toLocaleDateString("de-CH", { month: "long" });
 }
 
 /** Monday-based start of the week containing `iso`, at 00:00 local. */
