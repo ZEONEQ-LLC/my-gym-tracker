@@ -1,27 +1,37 @@
 "use client";
 
-// Training detail: one logged session of an exercise. Reached by tapping a
-// session in the exercise's "Verlauf" or in the Verlauf tab's "Alle Trainings".
-// Primary action edits the session; deleting asks for an inline confirmation.
+// One logged session of an exercise. Reached from the exercise's «Verlauf» or
+// the Verlauf tab's «Alle Trainings». The main action edits the session;
+// deleting asks in a Sheet first.
 
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { TrashIcon } from "@/components/ui/icons";
-import { Card, Eyebrow, SectionLabel } from "@/components/ui/primitives";
+import { Button } from "@/components/gt/controls";
+import { StatRow } from "@/components/gt/history";
+import { Notice, ScreenTop, Sheet } from "@/components/gt/shell";
+import { LoadNumber } from "@/components/gt/stack";
 import { Screen, ScreenHeader } from "@/components/ui/screen";
 import { CenteredNote, LoadError } from "@/components/ui/states";
 import { StickyCta } from "@/components/ui/sticky-cta";
 import { useDeleteHistoryEntry, useGymData } from "@/lib/data/hooks";
 import { vmEntry } from "@/lib/domain/selectors";
 
+const COUNT_WORDS = ["", "ein", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"];
+
+/** «Der Satz verschwindet» / «Die drei Sätze verschwinden». */
+function setsGoneText(n: number): string {
+  if (n === 1) return "Der Satz verschwindet";
+  return `Die ${COUNT_WORDS[n] ?? n} Sätze verschwinden`;
+}
+
 export default function TrainingDetailPage() {
   const router = useRouter();
   const { id, entryId } = useParams<{ id: string; entryId: string }>();
   const { data, isPending, isError, isFetching, refetch } = useGymData();
   const deleteEntry = useDeleteHistoryEntry();
-  const [confirming, setConfirming] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
 
   const exercise = data?.exercises.find((e) => e.id === id);
   const vm = useMemo(() => (exercise ? vmEntry(exercise, entryId) : null), [exercise, entryId]);
@@ -43,111 +53,89 @@ export default function TrainingDetailPage() {
 
   async function remove() {
     setDeleting(true);
-    setError(null);
+    setError(false);
     try {
       await deleteEntry(id, entryId);
       router.back();
     } catch {
       setDeleting(false);
-      setError("Löschen hat nicht geklappt. Bitte nochmals versuchen.");
+      setError(true);
     }
   }
 
+  const exerciseLabel = vm.variant ? `${vm.exerciseName}, ${vm.variant}` : vm.exerciseName;
+
   return (
     <Screen>
-      <ScreenHeader />
-
-      <div className="flex-1">
-        <Eyebrow>
-          {vm.exerciseName}
-          {vm.variant ? ` · ${vm.variant}` : ""}
-        </Eyebrow>
-        <h1 className="mt-1 fs-24 font-extrabold leading-tight tracking-[-0.5px] text-ink">
-          {vm.dateLong}
-        </h1>
-        <div className="mt-1 fs-13 text-ink-2">{vm.rel}</div>
-
-        <Card className="mt-5 flex px-2 py-3">
-          <Stat value={String(vm.setCount)} label={vm.setCount === 1 ? "Satz" : "Sätze"} />
-          <Stat value={`${vm.topWeight} kg`} label="Top-Gewicht" />
-          <Stat value={`${vm.volumeText} kg`} label="Volumen" />
-        </Card>
-
-        <div className="mt-6">
-          <SectionLabel className="mb-2">Sätze</SectionLabel>
-          <Card className="px-4 py-1">
-            {vm.sets.map((s, i) => (
-              <div
-                key={s.n}
-                className="flex items-center justify-between py-3"
-                style={i > 0 ? { borderTop: "1px solid #f0eee9" } : undefined}
-              >
-                <span className="fs-14 text-ink-2">Satz {s.n}</span>
-                <span className="font-mono fs-15 font-bold text-ink">
-                  {s.reps} × {s.weight} kg
-                </span>
-              </div>
-            ))}
-          </Card>
+      <ScreenHeader title={vm.dateLong} reveal />
+      <ScreenTop joined>
+        <div>
+          <p className="label">{exerciseLabel}</p>
+          <h1 className="screen-title">{vm.dateLong}</h1>
+          <p className="label">{vm.rel}</p>
         </div>
+      </ScreenTop>
 
-        {vm.hasNote ? (
-          <div className="mt-5">
-            <SectionLabel className="mb-2">Notiz</SectionLabel>
-            <div className="rounded-[15px] bg-fill-2 px-4 py-3 fs-14 leading-snug text-ink">{vm.note}</div>
-          </div>
-        ) : null}
-
-        <div className="mt-8">
-          {confirming ? (
-            <div className="rounded-[15px] border border-line bg-surface p-4">
-              <div className="fs-15 font-bold text-ink">Training wirklich löschen?</div>
-              <div className="mt-0.5 fs-13 text-ink-2">Das lässt sich nicht rückgängig machen.</div>
-              <div className="mt-3 flex gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setConfirming(false)}
-                  disabled={deleting}
-                  className="h-[46px] flex-1 rounded-[13px] bg-fill fs-14 font-bold text-ink"
-                >
-                  Abbrechen
-                </button>
-                <button
-                  type="button"
-                  onClick={remove}
-                  disabled={deleting}
-                  className="h-[46px] flex-1 rounded-[13px] bg-neg fs-14 font-bold text-white"
-                >
-                  {deleting ? "Löscht …" : "Löschen"}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirming(true)}
-              className="flex h-[46px] w-full items-center justify-center gap-2 rounded-[13px] border fs-14 font-bold text-neg"
-              style={{ borderColor: "#ecd3ce" }}
-            >
-              <TrashIcon size={15} /> Training löschen
-            </button>
-          )}
-          {error ? <div className="mt-2 fs-13 text-neg">{error}</div> : null}
+      <section>
+        <h2 className="label gt-dim gt-screen__h">Sätze</h2>
+        <div className="gt-list">
+          {vm.sets.map((s) => (
+            <StatRow
+              key={s.n}
+              label={`Satz ${s.n}`}
+              value={
+                <>
+                  {s.reps} <i className="gt-x">×</i> <LoadNumber kg={s.weight} max={vm.best} size="lg" />
+                </>
+              }
+            />
+          ))}
         </div>
-      </div>
+      </section>
+
+      <section>
+        <h2 className="label gt-dim gt-screen__h">Dieses Training</h2>
+        <div className="gt-list">
+          <StatRow label="Höchstes Gewicht" value={<LoadNumber kg={vm.topWeight} max={vm.best} size="lg" />} />
+          <StatRow label="Total bewegt" value={`${vm.volumeText} kg`} />
+        </div>
+      </section>
+
+      {vm.note ? <p className="text gt-detail__note">{vm.note}</p> : null}
+
+      <Button variant="ghost" icon="loeschen" onClick={() => setAsking(true)}>
+        Training löschen
+      </Button>
 
       <StickyCta onClick={() => router.push(`/uebung/${id}/training/${entryId}/bearbeiten`)}>
         Training bearbeiten
       </StickyCta>
-    </Screen>
-  );
-}
 
-function Stat({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 text-center">
-      <span className="font-mono fs-16 font-bold leading-tight text-ink">{value}</span>
-      <span className="fs-12 text-ink-2">{label}</span>
-    </div>
+      <Sheet
+        open={asking}
+        title={`Training vom ${vm.dateShort} löschen?`}
+        onClose={() => (deleting ? undefined : setAsking(false))}
+        actions={
+          <>
+            <Button block size="lg" variant="secondary" disabled={deleting} onClick={() => setAsking(false)}>
+              Behalten
+            </Button>
+            <Button block size="lg" variant="danger" busy={deleting} onClick={remove}>
+              {deleting ? "Löscht" : "Löschen"}
+            </Button>
+          </>
+        }
+      >
+        {error ? (
+          <Notice kind="error" title="Löschen hat nicht geklappt">
+            Das Training ist noch da. Prüfe die Verbindung und versuche es nochmals.
+          </Notice>
+        ) : (
+          <p className="text">
+            {`${setsGoneText(vm.setCount)} aus Verlauf und Statistik. Das lässt sich nicht rückgängig machen.`}
+          </p>
+        )}
+      </Sheet>
+    </Screen>
   );
 }

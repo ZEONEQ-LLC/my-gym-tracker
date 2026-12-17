@@ -1,19 +1,22 @@
 "use client";
 
-import Link from "next/link";
+// Gerät ablesen: you stand at the machine, phone at arm's length, and read the
+// settings and the last weight. Everything else (bars, history) is below.
+
 import { useParams, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { PhotoUpload } from "@/components/exercise/photo";
-import { ProgressBars } from "@/components/ui/charts";
-import { ChevronRightIcon, PlusIcon } from "@/components/ui/icons";
-import { Card, Eyebrow, Pill, SectionLabel } from "@/components/ui/primitives";
+import { useMemo, useRef, useState } from "react";
+import { Button, ChoiceChips, IconButton, SegmentedControl } from "@/components/gt/controls";
+import { DeltaChip, ProgressBars } from "@/components/gt/history";
+import { PhotoSlot, SettingsPlate } from "@/components/gt/settings";
+import { Notice, ScreenTop, Sheet } from "@/components/gt/shell";
+import { LastSession, SessionEntry } from "@/components/gt/training";
 import { Screen, ScreenHeader } from "@/components/ui/screen";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { CenteredNote, LoadError } from "@/components/ui/states";
 import { StickyCta } from "@/components/ui/sticky-cta";
 import { useGymData, useSetExerciseArchived, useUpsertExercise } from "@/lib/data/hooks";
 import { keyFor } from "@/lib/domain/drafts";
 import { isArchived, vmDetail } from "@/lib/domain/selectors";
+import { downscaleImage } from "@/lib/photo";
 
 export default function ExerciseDetailPage() {
   const router = useRouter();
@@ -21,7 +24,12 @@ export default function ExerciseDetailPage() {
   const { data, isPending, isError, isFetching, refetch } = useGymData();
   const upsertExercise = useUpsertExercise();
   const setArchived = useSetExerciseArchived();
+  const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
+  const [photoSheet, setPhotoSheet] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const exercise = data?.exercises.find((e) => e.id === id);
   const [variant, setVariant] = useState<string | null>(null);
@@ -30,199 +38,183 @@ export default function ExerciseDetailPage() {
   const key = exercise ? keyFor(exercise, activeVariant) : "default";
   const vm = useMemo(() => (exercise ? vmDetail(exercise, key) : null), [exercise, key]);
 
-  if (isPending) {
+  if (isPending || isError || !exercise || !vm) {
     return (
       <Screen>
         <ScreenHeader />
-        <CenteredNote>Lädt …</CenteredNote>
-      </Screen>
-    );
-  }
-  if (isError) {
-    return (
-      <Screen>
-        <ScreenHeader />
-        <LoadError onRetry={() => refetch()} retrying={isFetching} />
-      </Screen>
-    );
-  }
-  if (!exercise || !vm) {
-    return (
-      <Screen>
-        <ScreenHeader />
-        <CenteredNote>Übung nicht gefunden.</CenteredNote>
+        {isPending ? (
+          <CenteredNote>Lädt …</CenteredNote>
+        ) : isError ? (
+          <LoadError onRetry={() => refetch()} retrying={isFetching} />
+        ) : (
+          <CenteredNote>Übung nicht gefunden.</CenteredNote>
+        )}
       </Screen>
     );
   }
 
   const archived = isArchived(exercise);
+  const query = vm.hasVariants ? `?v=${encodeURIComponent(key)}` : "";
+  const editHref = `/uebung/${id}/einstellungen${query}`;
+  const logHref = `/uebung/${id}/eintragen${query}`;
+
   async function restore() {
+    setRestoring(true);
     setRestoreError(null);
     try {
       await setArchived(exercise!.id, false);
     } catch (e) {
-      setRestoreError(e instanceof Error ? e.message : "Zurückholen hat nicht geklappt.");
+      setRestoreError(e instanceof Error ? e.message : "Prüfe die Verbindung und versuche es nochmals.");
+    } finally {
+      setRestoring(false);
     }
   }
 
-  const editHref = `/uebung/${id}/einstellungen${vm.hasVariants ? `?v=${encodeURIComponent(key)}` : ""}`;
-  const logHref = `/uebung/${id}/eintragen${vm.hasVariants ? `?v=${encodeURIComponent(key)}` : ""}`;
+  async function savePhoto(photo: string | null) {
+    setPhotoBusy(true);
+    setPhotoError(null);
+    try {
+      await upsertExercise({ ...exercise!, photo });
+      setPhotoSheet(false);
+    } catch {
+      setPhotoError("Das Foto ist nicht gesichert. Prüfe die Verbindung und versuche es nochmals.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    let url: string;
+    try {
+      url = await downscaleImage(file);
+    } catch {
+      setPhotoSheet(false);
+      setPhotoError("Dieses Bild lässt sich nicht lesen. Nimm ein Foto im Format JPEG, PNG oder HEIC.");
+      return;
+    }
+    await savePhoto(url);
+  }
+
+  const pickPhoto = () => {
+    setPhotoError(null);
+    if (vm.photo) setPhotoSheet(true);
+    else fileRef.current?.click();
+  };
+
+  const Variants = vm.variants.length > 3 ? ChoiceChips : SegmentedControl;
 
   return (
     <Screen>
       <ScreenHeader
-        right={
-          <Link href={editHref} className="fs-15 font-semibold text-accent">
-            Bearbeiten
-          </Link>
-        }
+        title={vm.name}
+        reveal
+        right={<IconButton icon="einstellungen" label="Einstellungen bearbeiten" tone="fill" href={editHref} />}
       />
-
-      <div className="flex-1">
-        {/* header row */}
-        <div className="flex items-center gap-3.5">
-          <PhotoUpload
-            photo={vm.photo}
-            size={76}
-            radius={17}
-            onChange={(url) => upsertExercise({ ...exercise, photo: url })}
-            onRemove={() => upsertExercise({ ...exercise, photo: null })}
-          />
-          <div className="min-w-0 flex-1">
-            <Eyebrow>{vm.group}</Eyebrow>
-            <h1 className="mt-1 fs-24 font-extrabold leading-tight tracking-[-0.5px] text-ink">
-              {vm.name}
-            </h1>
+      <ScreenTop joined>
+        <div className="gt-detail__id">
+          <div>
+            <p className="label">{`${vm.group}, Ziel ${vm.goal}`}</p>
+            <h1 className="screen-title">{vm.name}</h1>
           </div>
+          <PhotoSlot src={vm.photo} alt={`Foto von ${vm.name}`} size={64} onPick={pickPhoto} />
         </div>
-
-        <div className="mt-3">
-          <Pill>Ziel · {vm.targetText}</Pill>
+        {vm.hasVariants ? <Variants label="Variante" options={vm.variants} value={key} onChange={setVariant} /> : null}
+        <div>
+          <SettingsPlate settings={vm.settings} onEdit={() => router.push(editHref)} />
+          {vm.last ? <LastSession when={vm.last.rel} sets={vm.last.sets} max={vm.best} /> : null}
         </div>
+      </ScreenTop>
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
 
-        {archived ? (
-          <div className="mt-4 rounded-[15px] bg-fill-2 px-4 py-3 fs-13.5 leading-snug text-ink-2" role="status">
-            <span className="font-bold text-ink">Archiviert.</span> Die Übung erscheint nicht in der Übersicht;
-            ihre Trainings zählen weiter im Verlauf und in der Statistik.
-            {restoreError ? <div className="mt-1 text-neg">{restoreError}</div> : null}
-          </div>
-        ) : null}
-
-        {vm.hasVariants ? (
-          <div className="mt-4">
-            <SegmentedControl
-              options={vm.variants.map((v) => v.name)}
-              value={key}
-              onChange={setVariant}
-            />
-          </div>
-        ) : null}
-
-        {/* settings */}
-        <div className="mt-5">
-          <SectionLabel className="mb-2">Einstellungen</SectionLabel>
-          <Card className="px-4 py-1">
-            {vm.hasParams ? (
-              vm.paramRows.map((row, i) => (
-                <div
-                  key={row.name}
-                  className="flex items-center justify-between py-2.5"
-                  style={i > 0 ? { borderTop: "1px solid #f0eee9" } : undefined}
-                >
-                  <span className="fs-14 text-ink-2">{row.name}</span>
-                  <span
-                    className="font-mono fs-14 font-semibold"
-                    style={{ color: row.filled ? "#1d2024" : "#bdc0bf" }}
-                  >
-                    {row.display}
-                  </span>
-                </div>
-              ))
-            ) : (
-              <div className="py-3 fs-13.5 text-ink-2">Keine Einstellungen hinterlegt.</div>
-            )}
-          </Card>
-        </div>
-
-        {/* note */}
-        {vm.hasNote ? (
-          <div className="mt-5">
-            <SectionLabel className="mb-2">Zu beachten</SectionLabel>
-            <div className="rounded-[15px] bg-fill-2 px-4 py-3 fs-14 leading-snug text-ink">
-              {vm.note}
-            </div>
-          </div>
-        ) : null}
-
-        {/* progress chart */}
-        {vm.hasBars ? (
-          <div className="mt-6">
-            <div className="mb-2 flex items-baseline justify-between">
-              <SectionLabel>Fortschritt</SectionLabel>
-              <span className="fs-12.5 text-ink-2">
-                Best <span className="font-mono font-bold text-ink">{vm.best} kg</span>
-              </span>
-            </div>
-            <Card className="px-4 py-4">
-              <ProgressBars bars={vm.bars} />
-            </Card>
-          </div>
-        ) : null}
-
-        {/* history */}
-        <div className="mt-6">
-          <SectionLabel className="mb-2">Verlauf</SectionLabel>
-          {vm.hasHistory ? (
-            <div className="flex flex-col gap-2.5">
-              {vm.history.map((h) => (
-                <Link
-                  key={h.id}
-                  href={`/uebung/${id}/training/${encodeURIComponent(h.id)}`}
-                  className="block"
-                  aria-label={`Training vom ${h.date} öffnen`}
-                >
-                  <Card className="px-4 py-3">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="fs-14 font-bold text-ink">{h.date}</span>
-                      <span className="flex items-center gap-1 self-center fs-12 text-muted">
-                        {h.rel}
-                        <ChevronRightIcon size={15} />
-                      </span>
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {h.sets.map((s, i) => (
-                        <span
-                          key={i}
-                          className="rounded-[7px] bg-fill-2 px-2 py-1 font-mono fs-12.5 font-semibold text-ink"
-                        >
-                          {s.label}
-                        </span>
-                      ))}
-                    </div>
-                    {h.hasNote ? (
-                      <div className="mt-2 fs-13 leading-snug text-ink-2">{h.note}</div>
-                    ) : null}
-                  </Card>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-[15px] border border-dashed bg-surface px-4 py-6 text-center fs-13.5 text-ink-2" style={{ borderColor: "#cfccc3" }}>
-              Noch nicht trainiert.
-            </div>
-          )}
-        </div>
-      </div>
+      {photoError ? (
+        <Notice kind="error" title="Foto nicht gesichert">
+          {photoError}
+        </Notice>
+      ) : null}
 
       {archived ? (
-        <StickyCta onClick={restore}>Aus dem Archiv zurückholen</StickyCta>
+        <Notice kind="info" title="Archiviert">
+          Die Übung steht nicht in der Liste. Ihre Trainings zählen weiter im Verlauf.
+        </Notice>
+      ) : null}
+      {restoreError ? (
+        <Notice kind="error" title="Zurückholen hat nicht geklappt">
+          {restoreError}
+        </Notice>
+      ) : null}
+
+      {vm.note ? <p className="text gt-detail__note">{vm.note}</p> : null}
+
+      {vm.bars.length > 1 ? (
+        <section>
+          <div className="gt-row">
+            <h2 className="label gt-dim">{`Letzte ${vm.bars.length} Trainings`}</h2>
+            <DeltaChip kind={vm.delta.kind}>{vm.delta.text}</DeltaChip>
+          </div>
+          <div className="gt-card">
+            <ProgressBars bars={vm.bars} />
+          </div>
+        </section>
+      ) : null}
+
+      <section>
+        <h2 className="label gt-dim gt-screen__h">Verlauf</h2>
+        {vm.history.length ? (
+          <div className="gt-list">
+            {vm.history.map((h) => (
+              <SessionEntry
+                key={h.id}
+                day={h.day}
+                month={h.month}
+                title={h.rel}
+                sets={h.sets}
+                max={vm.best}
+                note={h.note || undefined}
+                href={`/uebung/${id}/training/${encodeURIComponent(h.id)}`}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text gt-dim">Noch kein Training eingetragen.</p>
+        )}
+      </section>
+
+      {archived ? (
+        <StickyCta onClick={restore} busy={restoring}>
+          {restoring ? "Holt zurück" : "Aus dem Archiv zurückholen"}
+        </StickyCta>
       ) : (
-        <StickyCta onClick={() => router.push(logHref)}>
-          <span className="inline-flex items-center gap-2">
-            <PlusIcon size={15} /> Training eintragen
-          </span>
+        <StickyCta icon="plus" onClick={() => router.push(logHref)}>
+          Training eintragen
         </StickyCta>
       )}
+
+      <Sheet
+        open={photoSheet}
+        title="Foto vom Gerät"
+        onClose={() => setPhotoSheet(false)}
+        actions={
+          <>
+            <Button block size="lg" variant="secondary" icon="kamera" disabled={photoBusy} onClick={() => fileRef.current?.click()}>
+              Ersetzen
+            </Button>
+            <Button block size="lg" variant="danger" icon="loeschen" busy={photoBusy} onClick={() => savePhoto(null)}>
+              Entfernen
+            </Button>
+          </>
+        }
+      >
+        {photoError ? (
+          <Notice kind="error" title="Foto nicht gesichert">
+            {photoError}
+          </Notice>
+        ) : (
+          <p className="text gt-dim">Ein neues Foto ersetzt das bisherige. Gezeigt wird es schwarz-weiss.</p>
+        )}
+      </Sheet>
     </Screen>
   );
 }
