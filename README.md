@@ -67,19 +67,24 @@ Tab-Shell (`Übungen` / `Verlauf` / `Profil`) plus gepushte Sub-Screens:
 |---|---|
 | `/willkommen` | Landingpage, abgemeldet auch unter `/` |
 | `/login`, `/registrieren` | Anmelden und Konto erstellen (gleiches Formular) |
-| `/` | Übungsliste (nach Kategorie gruppiert, Quick-Log, Done-today) |
-| `/verlauf` | Verlauf: Stats, Wochen-Serie, Konsequenz-Chart, Fortschritt, alle Trainings |
-| `/profil` | Name/Ziel/Aufwärmen, Konto/Abmelden, Dev-Tools (Seed/Reset) |
+| `/passwort-neu` | Neues Passwort nach dem Link aus der E-Mail |
+| `/auth/bestaetigen` | Knopf, der einen Link aus der E-Mail einlöst (Bestätigung, neues Passwort) |
+| `/impressum`, `/datenschutz` | Rechtliches |
+| `/` | Übungsliste nach Körperregion (7 Kategorien), Quick-Log, heute erledigt, Hinweis zum Homescreen; ab 1080px mit der ersten Übung daneben |
+| `/verlauf` | Verlauf: grösster Zuwachs, Fortschritt pro Übung und Variante, Trainingstage pro Woche, Anzahl Trainings, alle Trainings |
+| `/profil` | Avatar, Name/Ziel/Aufwärmen, Passkeys, App auf dem Homescreen, Abmelden, Konto löschen, Dev-Tools (Seed/Reset) |
+| `/archiv` | Archivierte Übungen mit «Zurückholen» |
 | `/uebung/neu` | Neue Übung anlegen |
-| `/uebung/[id]` | Detail: Einstellungen, Fortschritts-Chart, Verlauf |
-| `/uebung/[id]/eintragen` | Training eintragen (Log) |
-| `/uebung/[id]/einstellungen` | Einstellungen / Zielvorgabe bearbeiten |
+| `/uebung/[id]` | Gerät: Einstellungen ablesen, Varianten, letzte Trainings |
+| `/uebung/[id]/eintragen` | Training eintragen (Sätze, Gewicht am Stapel) |
+| `/uebung/[id]/einstellungen` | Einstellungen, Ziel, Kategorie, Foto, Archivieren |
+| `/uebung/[id]/varianten` | Varianten umbenennen, hinzufügen, entfernen, zur eigenen Übung machen |
 | `/uebung/[id]/training/[entryId]` | Trainingsdetail: Sätze, Kennzahlen, Notiz, Löschen (mit Bestätigung) |
 | `/uebung/[id]/training/[entryId]/bearbeiten` | Ein eingetragenes Training nachträglich ändern (Datum, Variante, Sätze, Notiz) |
 
 Trainings im Verlauf einer Übung und unter „Alle Trainings" (Tab Verlauf) sind antippbar und führen zum Trainingsdetail.
 
-**Gestaltung:** Farben, Schriften und Abstände stehen als Tokens in `app/tokens.css`, die Komponenten in `components/gt/`. Fünf Farben plus Schwarz und Weiss, helles und dunkles Theme nach Einstellung des Geräts. Die kleinste Schrift ist 14px.
+**Gestaltung:** Farben, Schriften und Abstände stehen als Tokens in `app/tokens.css`, die Komponenten in `components/gt/`. Fünf Farben plus Schwarz und Weiss, helles und dunkles Theme nach Einstellung des Geräts. Die kleinste Schrift ist 14px. Die App läuft auch installiert vom Homescreen (Vollbild, eigene Zurück-Taste, Safe Areas).
 
 ## Datenhaltung
 
@@ -121,8 +126,12 @@ Ein neues Konto startet **leer** (Empty-States sind Teil des Designs). Zum Teste
 ```
 app/                  App-Router-Routen (Tab-Shell als (shell)-Group, /login, /uebung/…)
 components/gt/        Design-System (Komponenten und gt.css)
-components/ui/        Primitives (Card, Felder, Charts, Chips, Screen, …)
-components/exercise/  Feature-Komponenten (PhotoUpload, SessionFields, Archiv)
+components/ui/        Rahmen für gepushte Screens (Screen, useBack), Lade- und Fehlerzustand, StickyCta
+components/exercise/  Übungen: Liste, Gerät, SessionFields, Einstellungs- und Kategoriefelder, Foto, Archivieren
+components/auth/      Login-Formular und AuthScreen
+components/layout/    useStandalone und Hinweis zum Homescreen
+components/profile/   Profilfelder, Avatar, Passkeys, Konto löschen, Dev-Tools
+components/legal/     Rahmen und Bausteine für Impressum und Datenschutz
 lib/domain/           Reine Logik: types, selectors (View-Models), drafts, date, migrate, seed
 lib/data/             Repository-Interface, Supabase- + localStorage-Impl, Factory, Query-Provider, Hooks
 lib/supabase/         Browser-/Server-Client, Session-Refresh + Gating, AuthProvider

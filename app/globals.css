@@ -16,35 +16,10 @@
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-line: var(--line);
-
-  /* ÜBERGANG: alte Namen, damit noch nicht umgebaute Screens lesbar bleiben.
-     Das letzte Paket löscht diesen Block, sobald keine Datei mehr einen davon nutzt. */
-  --color-accent-soft: var(--stage);
-  --color-muted: var(--ink-2);
-  --color-eyebrow: var(--ink-2);
-  --color-placeholder: var(--ink-2);
-  --color-fill: var(--surface);
-  --color-fill-2: var(--surface);
-  --color-dashed: var(--line);
-  --color-pos: var(--ink);
-  --color-pos-bg: var(--stage);
-  --color-neg: var(--ink);
-  --color-neg-bg: var(--surface);
-  --color-bar-prior: var(--line);
-  --color-bar-light: var(--line);
-  --color-bar-empty: var(--app);
-  --font-mono: var(--font-anybody), ui-monospace, monospace;
 }
 
 :root {
   color-scheme: light dark;
-  /* ÜBERGANG: nur noch für die alten fs-*-Klassen. Die neuen Text-Stile sind schon gross genug. */
-  --text-scale: 1.2;
-}
-
-/* `fs-14` → font-size: 14px × --text-scale (decimals work: `fs-12.5`). */
-@utility fs-* {
-  font-size: calc(--value(number) * 1px * var(--text-scale));
 }
 
 * {
@@ -76,45 +51,4 @@ button {
 input:focus,
 textarea:focus {
   outline: none;
-}
-
-/* hidden scrollbars (README: "Scroll: hidden scrollbars") */
-.no-scrollbar::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-}
-.no-scrollbar {
-  scrollbar-width: none;
-}
-
-/* entrance animations (README "Animations") */
-@keyframes gtIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes gtSheet {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.animate-in {
-  animation: gtIn 0.22s ease-out both;
-}
-/* Fill mode "backwards", not "both": an animation that keeps filling a
-   transform (even `none`) makes the screen the containing block for
-   position:fixed children, so StickyCta scrolled with the content instead of
-   staying pinned to the viewport bottom. */
-.animate-sheet {
-  animation: gtSheet 0.26s ease-out backwards;
 }
