@@ -13,7 +13,9 @@ export function StatRow({ value, label, children }: { value: React.ReactNode; la
 /** Veränderung seit dem ersten Training. Immer Pfeil und Wort, nie Farbe allein. */
 export function DeltaChip({ kind, children }: { kind: "up" | "down" | "hold" | "new"; children: React.ReactNode }) {
   const icon = { up: "steigt", down: "sinkt", hold: "gehalten", new: "plus" }[kind];
-  return <span className={cx("gt-delta label", `gt-delta--${kind}`)}><Icon name={icon} size={16} strokeWidth={2.6} />{children}</span>;
+  // Screenreader hören die Richtung als Wort: «plus 15 kg», «minus 5 kg».
+  const spoken = kind === "up" ? "plus" : kind === "down" ? "minus" : undefined;
+  return <span className={cx("gt-delta label", `gt-delta--${kind}`)}><Icon name={icon} size={16} strokeWidth={2.6} title={spoken} />{children}</span>;
 }
 
 /** Höchstes Gewicht der letzten Trainings. Jeder Balken ist ein Plattenstapel, Nulllinie unten. */

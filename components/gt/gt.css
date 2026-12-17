@@ -214,7 +214,9 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-x { font: 600 1em/1 var(--font-sans); color: var(--ink-2); }
 
 /* ---- Verlauf ---- */
-.gt-stat { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 8px 14px 8px 16px; background: var(--surface); border-radius: var(--radius-plate); color: var(--ink); } .gt-stat__end { display: flex; align-items: center; gap: 12px; } .gt-stat .text { font-weight: 560; } .gt-stat .gt-delta { min-width: 88px; }
+.gt-stat { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 8px 14px 8px 16px; background: var(--surface); border-radius: var(--radius-plate); color: var(--ink); } .gt-stat__end { display: flex; align-items: center; gap: 12px; margin-left: auto; } .gt-stat .text { font-weight: 560; }
+/* Langer Name: Zahl und Chip rutschen darunter, statt aus der Platte zu laufen. */
+.gt-stat { flex-wrap: wrap; row-gap: 4px; } .gt-stat > .text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; hyphens: auto; } .gt-stat .gt-delta { min-width: 88px; }
 .gt-delta { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; font-size: 15px; white-space: nowrap; color: var(--ink); }
 .gt-delta > .gt-icon { box-sizing: border-box; flex: none; width: 22px; height: 22px; padding: 3px; border-radius: 50%; }
 .gt-delta--hold > .gt-icon, .gt-delta--new > .gt-icon { box-shadow: inset 0 0 0 2px var(--line); padding: 5px; } .gt-delta--up > .gt-icon { background: var(--stage); color: var(--on-accent); } .gt-delta--down > .gt-icon { background: var(--ink); color: var(--app); }
@@ -306,6 +308,13 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-variant-card__actions { display: flex; flex-wrap: wrap; gap: 6px; } .gt-variant-card__actions > .gt-btn { padding: 0 14px; }
 @container vcard (max-width: 300px) { .gt-variant-card__actions > .gt-btn > .gt-icon { display: none; } }
 .gt-variant-card--archived { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; } .gt-variant-card--archived > .gt-variant-card__head { flex: 1 1 180px; }
+/* Verlauf: eine Spalte; ab 1000px zwei (Fortschritt, Rhythmus, Anzahl links, alle Trainings rechts). Jede Liste bleibt ein Stapel. */
+.gt-verlauf__cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-items: start; }
+.gt-verlauf__col { display: grid; gap: 22px; align-content: start; min-width: 0; } .gt-verlauf__all { display: block; }
+@container gt-app (min-width: 1000px) {
+  .gt-app__main > .gt-verlauf > .gt-verlauf__cols, .gt-app__main .gt-verlauf .gt-top > * { max-width: 1040px; }
+  .gt-verlauf__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+}
 /* Profil: eine Spalte, auch auf breiten Schirmen. Die Statuszeile hält ihren Platz, damit beim Sichern nichts springt. */
 .gt-profile > :not(.gt-top) { width: 100%; max-width: 560px; }
 .gt-profile__mail { overflow-wrap: anywhere; }

@@ -3,7 +3,7 @@
 // objects ready for rendering. Accent fills use the CSS variable `--accent` so
 // the active theme applies automatically.
 
-import { fmtBarLabel, fmtDate, fmtDateLong, fmtDay, fmtMon, fmtMonLong, fmtRel, isoOf, parseD, todayISO, weekStart } from "./date";
+import { fmtBarLabel, fmtDate, fmtDateLong, fmtDay, fmtMon, fmtMonLong, fmtRel, isoOf, isoWeek, parseD, todayISO, weekStart } from "./date";
 import { AVATARS, type AvatarKey, isAvatarKey } from "./avatars";
 import { categoryOf, groupOrder } from "./categories";
 import { DEFAULT_VARIANT, Exercise, GymData, HistoryEntry, Profile, SetEntry } from "./types";
@@ -322,159 +322,169 @@ export function vmEntry(ex: Exercise, entryId: string): EntryVM | null {
   };
 }
 
-// ---------- recent / all trainings (Verlauf) ----------
+// ---------- Verlauf ----------
 
-export type RecentVM = {
+/** One logged training in «Alle Trainings» (gt's SessionEntry). */
+export type SessionListVM = {
   id: string;
-  exerciseId: string;
-  entryId: string;
-  exercise: string;
+  href: string;
   day: string;
-  mon: string;
-  setText: string;
-  topWeight: number;
+  month: string;
+  /** Exercise name, with the variant: «Ruderzug / Brustpresse, Brustpresse». */
+  title: string;
+  sets: SetEntry[];
+  /** Own best in this exercise or variant, the same `max` as everywhere. */
+  max: number;
+  note: string;
 };
 
-export function vmRecent(data: GymData, limit?: number): RecentVM[] {
-  const all: { exerciseId: string; exercise: string; e: HistoryEntry }[] = [];
-  for (const d of data.exercises)
-    for (const e of d.history || []) all.push({ exerciseId: d.id, exercise: d.name, e });
-  all.sort((a, b) => (a.e.date < b.e.date ? 1 : -1));
-  const sliced = limit == null ? all : all.slice(0, limit);
-  return sliced.map((x, i) => ({
-    id: x.e.id + "_" + i,
-    exerciseId: x.exerciseId,
-    entryId: x.e.id,
-    exercise: x.exercise,
-    day: fmtDay(x.e.date),
-    mon: fmtMon(x.e.date),
-    setText: repsText(x.e.sets),
-    topWeight: topW(x.e.sets),
-  }));
+function variantKeyOf(ex: Exercise, e: HistoryEntry): string {
+  return ex.variants?.length ? e.variant : DEFAULT_VARIANT;
 }
 
-// ---------- progress / consistency (Verlauf) ----------
+/** All trainings, newest first. Archived exercises and variants count too. */
+export function vmSessions(data: GymData): SessionListVM[] {
+  const all: { ex: Exercise; e: HistoryEntry; i: number }[] = [];
+  let i = 0;
+  for (const ex of data.exercises) for (const e of ex.history || []) all.push({ ex, e, i: i++ });
+  all.sort((a, b) => (a.e.date === b.e.date ? b.i - a.i : a.e.date < b.e.date ? 1 : -1));
+  const best = new Map<string, number>();
+  return all.map(({ ex, e }) => {
+    const key = variantKeyOf(ex, e);
+    const id = ex.id + "\u0000" + key;
+    if (!best.has(id)) best.set(id, bestTopWeight(ex, key));
+    return {
+      id: ex.id + "/" + e.id,
+      href: `/uebung/${encodeURIComponent(ex.id)}/training/${encodeURIComponent(e.id)}`,
+      day: fmtDay(e.date),
+      month: fmtMon(e.date),
+      title: key !== DEFAULT_VARIANT ? `${ex.name}, ${key}` : ex.name,
+      sets: e.sets,
+      max: best.get(id) ?? 0,
+      note: (e.note || "").trim(),
+    };
+  });
+}
 
-export type WeekBarVM = {
-  count: number;
-  h: number;
-  reached: boolean;
-  empty: boolean;
-  label: string;
-  isCurrent: boolean;
-};
-
-export type ProgressExerciseVM = {
+/** One line in «Fortschritt»: an exercise, or one variant of it. */
+export type ProgressRowVM = {
+  key: string;
+  /** The exercise, or for a variant its own name. */
   name: string;
-  best: number;
-  delta: number;
+  /** Top weight of the latest training. */
+  kg: number;
+  /** Own best in this exercise or variant. */
+  max: number;
+  delta: { kind: DeltaKind; text: string };
   sessions: number;
-  sub: string;
-  deltaText: string;
-  deltaKind: "new" | "up" | "down" | "hold";
+  /** Date of the first training. */
+  first: string;
+  gain: number;
 };
+
+/** The one number in the head: the biggest gain, else the training days. Never a loss. */
+export type ProgressHeadVM =
+  | { kind: "gain"; title: string; kg: string; since: string }
+  | { kind: "days"; title: string; count: number; since: string };
 
 export type ProgressVM = {
   hasData: boolean;
-  thisWeek: number;
-  streak: number;
-  total: number;
+  head: ProgressHeadVM | null;
+  rows: ProgressRowVM[];
+  /** Eight weeks, the current one last; `label` is the ISO calendar week. */
+  weeks: { label: string; count: number }[];
+  /** Holes per week column: at least 4, more when a week had more training days. */
+  weekRows: number;
   weekGoal: number;
-  weeks: WeekBarVM[];
-  exercises: ProgressExerciseVM[];
+  /** Training days this week. */
+  thisWeek: number;
+  /** Training days in total. */
+  total: number;
+  /** Weeks in a row with a training, counting back from this week (or last week, while this one is empty). */
+  streak: number;
 };
 
-export function vmProgress(data: GymData): ProgressVM {
-  const exs = data.exercises;
-  const entries: { d: Exercise; e: HistoryEntry }[] = [];
-  exs.forEach((d) => (d.history || []).forEach((e) => entries.push({ d, e })));
-  const noData = entries.length === 0;
+/**
+ * Progress per exercise, and per variant for exercises with variants: comparing
+ * all trainings of «Leg extension» (20 kg) and «Leg curl» (22.5 kg) would show
+ * a gain of 2.5 kg that nobody made.
+ */
+export function progressRows(data: GymData): ProgressRowVM[] {
+  const rows: ProgressRowVM[] = [];
+  for (const ex of data.exercises) {
+    const byKey = new Map<string, HistoryEntry[]>();
+    for (const e of ex.history || []) {
+      const k = variantKeyOf(ex, e);
+      byKey.set(k, [...(byKey.get(k) || []), e]);
+    }
+    for (const [k, list] of byKey) {
+      const chron = list.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      const d = progressDelta(chron);
+      rows.push({
+        key: ex.id + "/" + k,
+        name: k !== DEFAULT_VARIANT ? k : ex.name,
+        kg: topW(chron[chron.length - 1].sets),
+        max: Math.max(...chron.map((e) => topW(e.sets))),
+        delta: { kind: d.kind, text: deltaChipText(d) },
+        sessions: chron.length,
+        first: chron[0].date,
+        gain: d.kind === "new" ? 0 : d.kg,
+      });
+    }
+  }
+  return rows.sort((a, b) => b.gain - a.gain || b.sessions - a.sessions);
+}
 
-  const daySet = new Set(entries.map((x) => x.e.date));
-  const total = daySet.size;
+export function vmProgress(data: GymData, today: string = todayISO()): ProgressVM {
+  const dates = data.exercises.flatMap((ex) => (ex.history || []).map((e) => e.date));
+  const days = new Set(dates);
+  const curWeek = weekStart(today);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const curWeek = weekStart(isoOf(today));
-
-  const daysByWeek: Record<string, Set<string>> = {};
-  daySet.forEach((iso) => {
+  const daysByWeek = new Map<string, number>();
+  days.forEach((iso) => {
     const k = isoOf(weekStart(iso));
-    (daysByWeek[k] = daysByWeek[k] || new Set()).add(iso);
+    daysByWeek.set(k, (daysByWeek.get(k) || 0) + 1);
   });
-  const weekCount = (dt: Date) => {
-    const k = isoOf(dt);
-    return daysByWeek[k] ? daysByWeek[k].size : 0;
-  };
-
-  const weekGoal = 2;
-  const thisWeek = weekCount(curWeek);
-
-  const tmp: { dt: Date; c: number; isCur: boolean }[] = [];
-  let maxC = weekGoal;
-  for (let i = 7; i >= 0; i--) {
+  const weekAt = (back: number) => {
     const dt = new Date(curWeek);
-    dt.setDate(dt.getDate() - i * 7);
-    const c = weekCount(dt);
-    maxC = Math.max(maxC, c);
-    tmp.push({ dt, c, isCur: i === 0 });
-  }
-  const weeks: WeekBarVM[] = tmp.map((t) => {
-    const reached = t.c >= weekGoal;
-    return {
-      count: t.c,
-      h: t.c === 0 ? 4 : Math.round(16 + (t.c / maxC) * 84),
-      reached,
-      empty: t.c === 0,
-      label: t.dt.getDate() + "." + (t.dt.getMonth() + 1),
-      isCurrent: t.isCur,
-    };
+    dt.setDate(dt.getDate() - back * 7);
+    return dt;
+  };
+  const countAt = (dt: Date) => daysByWeek.get(isoOf(dt)) || 0;
+
+  const weeks = [7, 6, 5, 4, 3, 2, 1, 0].map((back) => {
+    const dt = weekAt(back);
+    return { label: String(isoWeek(dt)), count: countAt(dt) };
   });
 
-  const activeWeeks = new Set(Object.keys(daysByWeek).filter((k) => daysByWeek[k].size > 0));
+  let back = countAt(weekAt(0)) ? 0 : 1;
   let streak = 0;
-  const probe = new Date(curWeek);
-  if (!activeWeeks.has(isoOf(probe))) probe.setDate(probe.getDate() - 7);
-  while (activeWeeks.has(isoOf(probe))) {
+  while (countAt(weekAt(back))) {
     streak++;
-    probe.setDate(probe.getDate() - 7);
+    back++;
   }
 
-  const progEx: ProgressExerciseVM[] = exs
-    .map((d): ProgressExerciseVM | null => {
-      const hist = (d.history || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
-      if (!hist.length) return null;
-      const best = Math.max(...hist.map((e) => topW(e.sets)));
-      const { kind: deltaKind, kg: delta } = progressDelta(hist);
-      const deltaText =
-        deltaKind === "new"
-          ? "Neu"
-          : deltaKind === "up"
-            ? "↑ +" + delta + " kg"
-            : deltaKind === "down"
-              ? "↓ " + Math.abs(delta) + " kg"
-              : "gehalten";
-      return {
-        name: d.name,
-        best,
-        delta,
-        sessions: hist.length,
-        sub: hist.length + (hist.length === 1 ? " Training" : " Trainings"),
-        deltaText,
-        deltaKind,
-      };
-    })
-    .filter((x): x is ProgressExerciseVM => x !== null);
-  progEx.sort((a, b) => b.delta - a.delta || b.sessions - a.sessions);
+  const rows = progressRows(data);
+  const best = rows.find((r) => r.delta.kind === "up");
+  const firstDay = dates.length ? dates.reduce((a, b) => (a < b ? a : b)) : null;
+  // «seit dem 7. Mai», with the year once it is not this year's.
+  const since = (iso: string) => "seit dem " + fmtDate(iso) + (iso.slice(0, 4) !== today.slice(0, 4) ? " " + iso.slice(0, 4) : "");
+  const head: ProgressHeadVM | null = best
+    ? { kind: "gain", title: best.name, kg: fmtNum(best.gain), since: since(best.first) }
+    : firstDay
+      ? { kind: "days", title: "Trainingstage", count: days.size, since: since(firstDay) }
+      : null;
 
   return {
-    hasData: !noData,
-    thisWeek,
-    streak,
-    total,
-    weekGoal,
+    hasData: dates.length > 0,
+    head,
+    rows: rows.slice(0, 6),
     weeks,
-    exercises: progEx.slice(0, 6),
+    weekRows: Math.min(7, Math.max(4, ...weeks.map((w) => w.count))),
+    weekGoal: 2,
+    thisWeek: countAt(curWeek),
+    total: days.size,
+    streak,
   };
 }
 
