@@ -13,7 +13,7 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-wordmark > span, .gt-plate > span, .gt-zug__plates span, .gt-cta__plates .gt-num { position: relative; top: .06em; }
 .screen-title { font-variation-settings: "wdth" 108; color: var(--ink); text-wrap: balance; }
 .gt-dim + .screen-title { margin-top: 6px !important; }
-:where(.gt-btn, .gt-iconbtn, .gt-link, .gt-chip, .gt-quick, .gt-stack, .gt-rail__bar, .gt-ex :is(.gt-ex__open, .gt-ex__log), .gt-session, .gt-tabs .gt-tab, .gt-seg button, .gt-stepper__btn, .gt-photo, .gt-landing a):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+:where(.gt-btn, .gt-iconbtn, .gt-link, .gt-chip, .gt-quick, .gt-stack, .gt-rail__bar, .gt-ex :is(.gt-ex__open, .gt-ex__log), .gt-session, .gt-tabs .gt-tab, .gt-seg button, .gt-stepper__btn, .gt-photo, .gt-landing a, .gt-archive-item__open):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 /* Ruhende Bedienelemente haben keine eigene Farbe: auf app sind sie surface, auf surface sind sie app. */
 :root, [data-theme], .gt-top, .gt-head { --fill: var(--surface); }
@@ -293,6 +293,7 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-chip { max-width: 100%; text-align: start; overflow-wrap: anywhere; }
 @container (max-width: 340px) { .gt-two:has(> .gt-stepper) { grid-template-columns: minmax(0, 1fr); } }
 /* Archiv: Karten untereinander, «Zurückholen» rutscht bei wenig Platz unter den Namen. */
+.gt-archive { display: grid; gap: 16px; }
 .gt-archive-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .gt-archive-item { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .gt-archive-item__open { display: flex; align-items: center; gap: 14px; flex: 1 1 220px; min-width: 0; min-height: 48px; color: inherit; text-decoration: none; border-radius: 12px; }
