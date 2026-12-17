@@ -208,6 +208,10 @@ export default function ExerciseDetailPage() {
           </>
         }
       >
+        {vm.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- Data-URL aus der Datenbank
+          <img className="gt-photo-view" src={vm.photo} alt={`Foto von ${vm.name}`} />
+        ) : null}
         {photoError ? (
           <Notice kind="error" title="Foto nicht gesichert">
             {photoError}

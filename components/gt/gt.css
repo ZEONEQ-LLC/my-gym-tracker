@@ -121,7 +121,7 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 
 .gt-photo { flex: none; display: grid; place-items: center; border: 0; padding: 0; border-radius: var(--radius-plate); overflow: hidden; background: var(--fill); color: var(--ink-2); }
 .gt-photo img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) contrast(1.18) brightness(1.06); }
-.gt-photo--empty { border: 2px dashed var(--line); } button.gt-photo { cursor: pointer; }
+.gt-photo--empty { border: 2px dashed var(--line); } /* The whole photo, uncropped (photo Sheet on the Gerät screen). */ .gt-photo-view { display: block; width: 100%; height: auto; max-height: min(48vh, 360px); object-fit: contain; border-radius: var(--radius-plate); filter: grayscale(1) contrast(1.18) brightness(1.06); } button.gt-photo { cursor: pointer; }
 
 .gt-machine { display: block; width: 100%; height: auto; overflow: visible; }
 .gt-machine path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -144,7 +144,8 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-ex :is(.gt-ex__open, .gt-ex__log) { border: 0; background: none; color: inherit; cursor: pointer; text-align: left; border-radius: var(--radius-plate); }
 .gt-ex__open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 0 12px 16px; }
 .gt-ex__open > .gt-load { margin-left: auto; text-align: right; }
-.gt-ex__open > .gt-photo { align-self: stretch; width: 56px !important; height: auto !important; min-height: 64px; margin: -12px 0 -12px -16px; border-radius: var(--radius-plate) 0 0 var(--radius-plate); position: relative; } .gt-ex__open > .gt-photo img { position: absolute; inset: 0; } .gt-ex .gt-load { flex: none; } .gt-ex .num-lg { font-size: 28px; }
+/* Photo in the list: a square tile, so the whole machine stays recognisable instead of a slice.
+   Its size comes only from --photo (it beats PhotoSlot's inline size). */ .gt-ex__open > .gt-photo { --photo: 72px; align-self: center; width: var(--photo) !important; height: var(--photo) !important; position: relative; } .gt-ex__open > .gt-photo img { position: absolute; inset: 0; } .gt-ex .gt-load { flex: none; } .gt-ex .num-lg { font-size: 28px; }
 .gt-ex__text { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .gt-ex__name { font-family: var(--font-display); font-variation-settings: "wght" 720, "wdth" 92; font-size: 19px; line-height: 1.16; text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; }
 .gt-ex__text > .caption { color: var(--ink-2); }
@@ -158,16 +159,17 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-ex--partial .gt-ex__hole { background: conic-gradient(var(--accent) 0 50%, transparent 50%), var(--app); }
 .gt-ex--partial .gt-ex__hole b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); color: var(--ink); }
 /* Narrow cards: the name gets the whole width and the kg number moves below it, on the right.
-   Cards with a photo do this from 520px down, cards without one only on small phones.
-   On small phones a card with a photo puts the number on its own line. */
+   Cards with a photo do this from 520px down (the settings then run under the number too),
+   cards without one only on small phones. On small phones a card with a photo puts the number on its own line. */
 .gt-ex { container: ex / inline-size; }
 @container ex (max-width: 520px) {
-  .gt-ex__open:has(> .gt-photo) { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 1px 12px; align-content: center; }
-  .gt-ex__open:has(> .gt-photo) > .gt-photo { grid-row: 1 / span 3; }
+  .gt-ex__open:has(> .gt-photo) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1px 12px; align-content: center; }
+  .gt-ex__open:has(> .gt-photo) > .gt-photo { grid-row: 1 / span 3; --photo: 60px; }
   .gt-ex__open:has(> .gt-photo) > .gt-ex__text { display: contents; }
   .gt-ex__open:has(> .gt-photo) .gt-ex__name { grid-column: 2 / -1; }
   .gt-ex__open:has(> .gt-photo) .gt-ex__text > :not(.gt-ex__name) { grid-column: 2; }
-  .gt-ex__open:has(> .gt-photo) > .gt-load { grid-column: 3; grid-row: 2 / span 2; }
+  .gt-ex__open:has(> .gt-photo) .gt-ex__text > .gt-ex__set { grid-column: 2 / -1; }
+  .gt-ex__open:has(> .gt-photo) > .gt-load { grid-column: 3; grid-row: 2; }
 }
 @container ex (max-width: 340px) {
   .gt-ex__open { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; align-content: center; }
@@ -175,9 +177,9 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
   .gt-ex__open .gt-ex__name { grid-column: 1 / -1; }
   .gt-ex__open .gt-ex__text > * { grid-column: 1; }
   .gt-ex__open > .gt-load { grid-column: 2; grid-row: 2 / span 2; }
-  .gt-ex__open:has(> .gt-photo) { grid-template-columns: 48px minmax(0, 1fr); }
-  .gt-ex__open:has(> .gt-photo) > .gt-photo { grid-row: 1 / span 4; width: 48px !important; }
-  .gt-ex__open:has(> .gt-photo) .gt-ex__text > * { grid-column: 2; }
+  .gt-ex__open:has(> .gt-photo) { grid-template-columns: auto minmax(0, 1fr); }
+  .gt-ex__open:has(> .gt-photo) > .gt-photo { grid-row: 1 / span 4; --photo: 56px; }
+  .gt-ex__open:has(> .gt-photo) .gt-ex__text > *, .gt-ex__open:has(> .gt-photo) .gt-ex__set { grid-column: 2; }
   .gt-ex__open:has(> .gt-photo) > .gt-load { grid-column: 2; grid-row: 4; justify-self: start; text-align: left; margin: 2px 0 0; }
 }
 
@@ -241,7 +243,7 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-top { display: grid; gap: 18px; margin: calc((18px + var(--safe-t, 0px)) * -1) calc(var(--gutter, var(--space-5)) * -1) 0; padding: calc(20px + var(--safe-t, 0px)) var(--gutter, var(--space-5)) 22px; background: var(--stage); color: var(--ink); } .gt-top--joined { margin-top: -22px; padding-top: 6px; }
 .gt-top__row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; } .gt-top .label + .screen-title { margin-top: 5px; }
 .gt-top .gt-settings { gap: 0 20px; border-radius: 0; } .gt-top .gt-settings > div { background: none; padding: 8px 0 8px; min-height: 68px; border-top: 3px solid var(--ink); } .gt-top .gt-settings dt { color: var(--ink); } .gt-top .gt-settings .num-lg { font-size: 44px; } .gt-top .gt-settings dd.title { font-size: 28px; }
-.gt-last { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; border-top: 3px solid var(--ink); padding-top: 8px; color: var(--ink); } .gt-last > div { align-self: stretch; display: grid; align-content: space-between; gap: 8px; } .gt-last__sets { display: flex; flex-wrap: wrap; gap: 2px 14px; } .gt-last__sets span { white-space: nowrap; } .gt-last .gt-x { color: inherit; } .gt-last .num-xl { font-size: 64px; line-height: .9; } .gt-last .gt-load small { font-size: 22px; }
+.gt-last { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; border-top: 3px solid var(--ink); padding-top: 8px; color: var(--ink); } .gt-last > div { align-self: stretch; display: grid; align-content: space-between; gap: 8px; } .gt-last__sets { display: flex; flex-wrap: wrap; gap: 2px 14px; } .gt-last__sets span { white-space: nowrap; } .gt-last .gt-x { color: inherit; } .gt-last .num-xl { font-size: 64px; line-height: .9; } .gt-last > .gt-load { margin-left: auto; } /* a wide number («12.5 kg» at 320px) drops below the sets instead of running off */ .gt-last .gt-load small { font-size: 22px; }
 .gt-gain { display: grid; gap: 6px; } .gt-gain .num-xl { font-size: 92px; line-height: .9; font-variation-settings: "wght" 900, "wdth" 128; margin-left: -4px; } .gt-gain small { font-size: 34px; font-variation-settings: "wght" 600, "wdth" 90; }
 .gt-top .gt-field__box, .gt-screen--auth .gt-field__box { box-shadow: inset 0 0 0 1.5px var(--ink); } .gt-top .gt-field__box:focus-within, .gt-screen--auth .gt-field__box:focus-within { box-shadow: inset 0 0 0 3px var(--ink); } .gt-screen--auth .gt-btn--ghost { box-shadow: inset 0 0 0 2px var(--ink); }
 .gt-head { position: sticky; top: 0; z-index: var(--z-header); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: calc(10px + var(--safe-t, 0px)) var(--gutter, var(--space-5)) 10px; margin: 0 calc(var(--gutter, var(--space-5)) * -1); background: var(--stage); color: var(--ink); }
@@ -249,7 +251,7 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-action { position: sticky; bottom: 0; z-index: var(--z-tabbar); margin: auto calc(var(--gutter, var(--space-5)) * -1) 0; padding: 28px var(--gutter, var(--space-5)) calc(20px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--app) 66%, transparent); pointer-events: none; } .gt-action > * { pointer-events: auto; }
 .gt-sheet { --safe-t: env(safe-area-inset-top, 0px); color: var(--ink); font-family: var(--font-sans); position: fixed; inset: 0; z-index: var(--z-sheet); display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / .6); animation: gt-fade var(--dur-snap); container-type: inline-size; }
 .gt-sheet__panel { width: min(100%, 520px); max-height: 94%; display: flex; flex-direction: column; background: var(--surface); color: var(--ink); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; box-shadow: var(--shadow-float); outline: 0; animation: gt-rise var(--dur-move) var(--ease-lift); }
-.gt-sheet__head { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 4px 24px; } .gt-sheet__aside { margin-left: auto; margin-right: 6px; } .gt-sheet__aside .num-lg { font-size: 36px; } .gt-sheet__body { padding: 4px 24px 12px; overflow: auto; } .gt-sheet__actions { display: flex; gap: 12px; padding: 12px 24px calc(24px + env(safe-area-inset-bottom)); } .gt-sheet__actions > * { flex: 1; }
+.gt-sheet__head { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 4px 24px; } .gt-sheet__aside { margin-left: auto; margin-right: 6px; } .gt-sheet__aside .num-lg { font-size: 36px; } .gt-sheet__body { padding: 4px 24px 12px; overflow: auto; } .gt-sheet__actions { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 24px calc(24px + env(safe-area-inset-bottom)); } .gt-sheet__actions > * { flex: 1 1 max-content; } .gt-sheet__actions > .gt-btn { padding-inline: var(--space-4); } /* two answers side by side; on narrow phones they stack instead of running off */
 @container (min-width: 720px) { .gt-sheet__panel { align-self: center; border-radius: var(--radius-sheet); } }
 @keyframes gt-fade { from { opacity: 0; } } @keyframes gt-rise { from { transform: translateY(60px); opacity: 0; } }
 .gt-notice { display: flex; gap: 12px; padding: 16px; border-radius: var(--radius-plate); background: var(--surface); color: var(--ink); } .gt-notice > div { display: grid; gap: 2px; padding-top: 8px; } .gt-notice > .gt-icon { box-sizing: border-box; flex: none; width: 40px; height: 40px; padding: 9px; border-radius: 50%; background: var(--fill); color: var(--ink); } .gt-notice .caption { color: var(--ink-2); } .gt-notice .gt-link { padding: 6px 0 0; justify-self: start; min-height: 36px; text-decoration-color: currentColor; }
