@@ -63,6 +63,13 @@ export function SessionScreen({
   const [stackOpen, setStackOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const pick = useRef<HTMLDivElement>(null);
+  const failNotice = useRef<HTMLDivElement>(null);
+
+  // A failed save shows its Notice below the note; bring it into view, or the
+  // tap on «Sichern» looks like it did nothing.
+  useEffect(() => {
+    if (failed) failNotice.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [failed]);
 
   // When the stack opens, the pin sits in the middle of the sheet, even if the
   // stack is taller than the sheet.
@@ -139,9 +146,11 @@ export function SessionScreen({
       />
 
       {failed ? (
-        <Notice kind="error" title="Sichern hat nicht geklappt" action="Nochmals versuchen" onAction={onSave}>
-          Deine Eingaben bleiben stehen. Prüfe die Verbindung.
-        </Notice>
+        <div ref={failNotice} style={{ scrollMarginBottom: 120 }}>
+          <Notice kind="error" title="Sichern hat nicht geklappt" action="Nochmals versuchen" onAction={onSave}>
+            Deine Eingaben bleiben stehen. Prüfe die Verbindung.
+          </Notice>
+        </div>
       ) : null}
 
       <StickyCta onClick={onSave} disabled={!canSave && !saving} busy={saving}>
