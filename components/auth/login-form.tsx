@@ -56,6 +56,14 @@ const PASSWORD_ID = "auth-password";
 type Message = { kind: "info" | "success" | "error"; title: string; text?: string };
 type FieldErrors = { email?: string; password?: string };
 
+/** Error for the e-mail field, or undefined when it can be sent. */
+function emailError(email: string): string | undefined {
+  const trimmed = email.trim();
+  if (!trimmed) return "Gib deine E-Mail-Adresse ein.";
+  if (!trimmed.includes("@")) return "Bitte gib eine gültige E-Mail-Adresse ein.";
+  return undefined;
+}
+
 /** Focus a field once the error under it has rendered, so a screen reader reads both. */
 function focusField(id: string) {
   requestAnimationFrame(() => document.getElementById(id)?.focus());
@@ -70,6 +78,8 @@ export function LoginForm({ initialMode }: { initialMode: "login" | "register" }
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  // Own state, so the submit button doesn't claim to sign in while a link is resent.
+  const [resending, setResending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<Message | null>(null);
   // Login failed because the e-mail is not confirmed yet → offer a new link.
@@ -121,7 +131,7 @@ export function LoginForm({ initialMode }: { initialMode: "login" | "register" }
   }
 
   async function passkeyLogin() {
-    if (loading) return;
+    if (loading || resending) return;
     clearFeedback();
     setLoading(true);
     let result = await signInWithPasskey();
@@ -156,10 +166,7 @@ export function LoginForm({ initialMode }: { initialMode: "login" | "register" }
 
   /** Checks the fields before anything is sent; errors stand at the field. */
   function validate(): boolean {
-    const errors: FieldErrors = {};
-    const trimmed = email.trim();
-    if (!trimmed) errors.email = "Gib deine E-Mail-Adresse ein.";
-    else if (!trimmed.includes("@")) errors.email = "Bitte gib eine gültige E-Mail-Adresse ein.";
+    const errors: FieldErrors = { email: emailError(email) };
     if (mode === "login" && !password) errors.password = "Gib dein Passwort ein.";
     if (mode === "register" && password.length < MIN_PASSWORD_LENGTH)
       errors.password = `Das Passwort muss mindestens ${MIN_PASSWORD_LENGTH} Zeichen lang sein.`;
@@ -170,21 +177,22 @@ export function LoginForm({ initialMode }: { initialMode: "login" | "register" }
   }
 
   async function resendConfirmation() {
-    if (loading) return;
-    if (!email.trim()) {
-      setFieldErrors({ email: "Gib deine E-Mail-Adresse ein." });
+    if (loading || resending) return;
+    const error = emailError(email);
+    if (error) {
+      setFieldErrors({ email: error });
       focusField(EMAIL_ID);
       return;
     }
-    setLoading(true);
-    const { error } = await createClient().auth.resend({
+    setResending(true);
+    const { error: sendError } = await createClient().auth.resend({
       type: "signup",
       email: email.trim(),
       options: { emailRedirectTo: confirmRedirectUrl() },
     });
-    setLoading(false);
-    if (error) {
-      setMessage({ kind: "error", title: "E-Mail nicht gesendet", text: germanAuthError(error.message) });
+    setResending(false);
+    if (sendError) {
+      setMessage({ kind: "error", title: "E-Mail nicht gesendet", text: germanAuthError(sendError.message) });
       return;
     }
     setUnconfirmed(false);
@@ -197,7 +205,7 @@ export function LoginForm({ initialMode }: { initialMode: "login" | "register" }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (loading) return;
+    if (loading || resending) return;
     clearFeedback();
     if (!validate()) return;
     setLoading(true);
@@ -268,7 +276,7 @@ export function LoginForm({ initialMode }: { initialMode: "login" | "register" }
 
   const passkeyButton =
     mode === "login" && passkeys ? (
-      <Button variant="secondary" icon="passkey" block size="lg" onClick={passkeyLogin} disabled={loading}>
+      <Button variant="secondary" icon="passkey" block size="lg" onClick={passkeyLogin} disabled={loading || resending}>
         Mit Passkey anmelden
       </Button>
     ) : null;
@@ -331,8 +339,8 @@ export function LoginForm({ initialMode }: { initialMode: "login" | "register" }
           <Notice
             kind={message.kind}
             title={message.title}
-            action={unconfirmed ? "Bestätigungs-E-Mail erneut senden" : undefined}
-            onAction={unconfirmed ? resendConfirmation : undefined}
+            action={unconfirmed ? (resending ? "Sendet E-Mail" : "Bestätigungs-E-Mail erneut senden") : undefined}
+            onAction={unconfirmed && !resending ? resendConfirmation : undefined}
           >
             {message.text}
           </Notice>

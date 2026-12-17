@@ -12,6 +12,7 @@ import { MIN_PASSWORD_LENGTH, germanAuthError } from "@/lib/supabase/auth-messag
 import { createClient } from "@/lib/supabase/client";
 
 const PASSWORD_ID = "new-password";
+const TO_APP_ID = "new-password-done";
 
 /** Focus the field once its error has rendered, so a screen reader reads both. */
 function focusField() {
@@ -61,6 +62,8 @@ export function NewPasswordForm({ email }: { email: string | null }) {
     await supabase.auth.signOut({ scope: "others" }).catch(() => undefined);
     setLoading(false);
     setDone(true);
+    // The submit button is gone; keep the keyboard on the page.
+    requestAnimationFrame(() => document.getElementById(TO_APP_ID)?.focus());
   }
 
   return (
@@ -85,7 +88,7 @@ export function NewPasswordForm({ email }: { email: string | null }) {
               : null}{" "}
             Hast du die App auf dem Homescreen, öffne sie jetzt dort und melde dich mit dem neuen Passwort an.
           </Notice>
-          <Button block size="lg" onClick={() => router.replace("/")}>
+          <Button id={TO_APP_ID} block size="lg" onClick={() => router.replace("/")}>
             Zur App
           </Button>
         </>
