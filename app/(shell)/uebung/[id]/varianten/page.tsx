@@ -1,15 +1,13 @@
 "use client";
 
 // Manage an exercise's variants: rename, remove (archive), restore, add, and
-// split a variant off into its own exercise. Each action opens an inline panel
-// and is saved on its own; there is no page-level draft.
+// split a variant off into its own exercise. Each action asks in a Sheet and is
+// saved on its own; there is no page-level draft.
 
-import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useState } from "react";
-import { TextField } from "@/components/ui/fields";
-import { ChevronRightIcon, PlusIcon } from "@/components/ui/icons";
-import { Card, SectionLabel } from "@/components/ui/primitives";
+import { useRouter, useParams } from "next/navigation";
+import { useId, useRef, useState } from "react";
+import { Button, TextField } from "@/components/gt/controls";
+import { Notice, Sheet } from "@/components/gt/shell";
 import { Screen, ScreenHeader } from "@/components/ui/screen";
 import { CenteredNote, LoadError } from "@/components/ui/states";
 import { useGymData, useRenameVariant, useSplitVariant, useUpsertExercise } from "@/lib/data/hooks";
@@ -32,6 +30,8 @@ type Panel =
   | { kind: "remove"; variant: string }
   | { kind: "split"; variant: string }
   | { kind: "add" };
+
+const FAILED = "Es hat nicht geklappt. Prüfe die Verbindung und versuche es nochmals.";
 
 export default function VariantsPage() {
   const { id } = useParams<{ id: string }>();
@@ -62,299 +62,286 @@ export default function VariantsPage() {
 }
 
 function VariantsEditor({ exercise, data }: { exercise: Exercise; data: GymData }) {
+  const router = useRouter();
   const upsertExercise = useUpsertExercise();
   const renameVariant = useRenameVariant();
   const splitVariantMut = useSplitVariant();
+  const formId = useId();
+  const screen = useRef<HTMLDivElement>(null);
 
   const [panel, setPanel] = useState<Panel | null>(null);
   const [text, setText] = useState("");
+  const [fieldError, setFieldError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [restoring, setRestoring] = useState<string | null>(null);
+  const [restoreFailed, setRestoreFailed] = useState<string | null>(null);
   const [created, setCreated] = useState<{ id: string; name: string } | null>(null);
+  // A split retry with the same name keeps its id, even when a refetch has
+  // meanwhile loaded the half-written new exercise (which would make
+  // uniqueExerciseId answer «name-2» and create a duplicate).
+  const [splitAttempt, setSplitAttempt] = useState<{ name: string; id: string } | null>(null);
 
+  const locked = busy || restoring !== null;
   const variants = exercise.variants || [];
   const counts = sessionsByVariant(exercise);
   const archived = archivedVariants(exercise);
   const removable = canRemoveVariant(exercise);
 
+  // The open Sheet only stays while its variant still exists: a refetch may
+  // have removed or renamed it (other device), and a success removes it too.
+  const sheetPanel = panel && (panel.kind === "add" || variants.includes(panel.variant)) ? panel : null;
+  const sessions = sheetPanel && sheetPanel.kind !== "add" ? counts[sheetPanel.variant] || 0 : 0;
+  const sheet = sheetPanel ? sheetText(sheetPanel, sessions) : null;
+
   function open(p: Panel, initialText = "") {
     setPanel(p);
     setText(initialText);
-    setError(null);
+    setFieldError(null);
+    setFailed(false);
     setCreated(null);
+    setRestoreFailed(null);
   }
   function close() {
+    if (busy) return;
     setPanel(null);
-    setError(null);
+  }
+  /** The button that opened the Sheet may be gone (removed or split variant): focus a stable target instead. */
+  function focusAfter(selector: string) {
+    requestAnimationFrame(() => screen.current?.querySelector<HTMLElement>(selector)?.focus());
+  }
+  /** Cards are keyed by name, so a renamed or restored variant gets a new card: focus its «Umbenennen». */
+  function focusVariant(name: string) {
+    requestAnimationFrame(() =>
+      Array.from(screen.current?.querySelectorAll<HTMLElement>("button[aria-label]") ?? [])
+        .find((b) => b.getAttribute("aria-label") === `Umbenennen: ${name}`)
+        ?.focus(),
+    );
   }
 
   async function run(action: () => Promise<unknown>, after?: () => void) {
     setBusy(true);
-    setError(null);
+    setFailed(false);
     try {
       await action();
       setPanel(null);
       after?.();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Speichern hat nicht geklappt. Bitte nochmals versuchen.");
+    } catch {
+      setFailed(true);
     } finally {
       setBusy(false);
     }
   }
 
-  function submit() {
-    if (!panel) return;
+  function submit(e?: React.FormEvent) {
+    e?.preventDefault();
+    if (!sheetPanel || locked) return;
+    const panel = sheetPanel;
     if (panel.kind === "rename") {
       const to = text.trim();
       const err = variantNameError(exercise, to, panel.variant);
-      if (err) return setError(err);
+      if (err) return setFieldError(err);
       if (to === panel.variant) return close();
-      return run(() => renameVariant(withVariantRenamed(exercise, panel.variant, to), panel.variant, to));
+      return run(
+        () => renameVariant(withVariantRenamed(exercise, panel.variant, to), panel.variant, to),
+        () => focusVariant(to),
+      );
     }
     if (panel.kind === "remove") {
-      return run(() => upsertExercise(withVariantRemoved(exercise, panel.variant)));
+      return run(() => upsertExercise(withVariantRemoved(exercise, panel.variant)), () => focusAfter(".gt-variant-list > .gt-btn"));
     }
     if (panel.kind === "add") {
       const err = variantNameError(exercise, text);
-      if (err) return setError(err);
+      if (err) return setFieldError(err);
       return run(() => upsertExercise(withVariantAdded(exercise, text)));
     }
     // split
     const name = text.trim();
-    if (!name) return setError("Bitte gib einen Namen ein.");
-    // A failed split leaves the cache untouched (it only updates on success),
-    // so a retry computes the same id and the repository's upsert reuses it.
-    const newId = uniqueExerciseId(name, data.exercises);
+    if (!name) return setFieldError("Bitte gib einen Namen ein.");
+    const newId = splitAttempt?.name === name ? splitAttempt.id : uniqueExerciseId(name, data.exercises);
+    setSplitAttempt({ name, id: newId });
     const { created: c, original } = splitVariant(exercise, panel.variant, name, newId);
     return run(
       () => splitVariantMut(original, c, panel.variant),
-      () => setCreated({ id: newId, name }),
+      () => {
+        setCreated({ id: newId, name });
+        focusAfter(".gt-notice .gt-link");
+      },
     );
   }
+
+  async function restore(name: string) {
+    setRestoring(name);
+    setRestoreFailed(null);
+    setCreated(null);
+    try {
+      await upsertExercise(withVariantRestored(exercise, name));
+      focusVariant(name);
+    } catch {
+      setRestoreFailed(name);
+    } finally {
+      setRestoring(null);
+    }
+  }
+
+
 
   return (
     <Screen>
       <ScreenHeader title="Varianten" subtitle={exercise.name} />
-
-      <div className="flex-1">
+      <div ref={screen} className="gt-variants">
         {created ? (
-          <Link
-            href={`/uebung/${created.id}`}
-            className="mb-4 flex items-center justify-between gap-2 rounded-[15px] bg-accent-soft px-4 py-3 fs-13.5 font-semibold text-accent"
-            role="status"
-          >
-            <span>«{created.name}» ist jetzt eine eigene Übung.</span>
-            <ChevronRightIcon size={15} />
-          </Link>
+          <Notice kind="success" title={`«${created.name}» ist jetzt eine eigene Übung.`} action="Öffnen" onAction={() => router.push(`/uebung/${created.id}`)} />
         ) : null}
 
-        <SectionLabel className="mb-2">Aktiv</SectionLabel>
-        <div className="flex flex-col gap-2.5">
-          {variants.map((v) => {
-            const n = counts[v] || 0;
-            const isOpen = panel && panel.kind !== "add" && panel.variant === v ? panel : null;
-            return (
-              <Card key={v} className="px-4 py-3">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="min-w-0 truncate fs-16 font-bold text-ink">{v}</span>
-                  <span className="shrink-0 fs-12.5 text-muted">{trainingsText(n)}</span>
-                </div>
-
-                {isOpen ? (
-                  <PanelBody
-                    panel={isOpen}
-                    sessions={n}
-                    text={text}
-                    setText={setText}
-                    error={error}
-                    busy={busy}
-                    onCancel={close}
-                    onSubmit={submit}
-                  />
-                ) : (
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                    <ActionLink onClick={() => open({ kind: "rename", variant: v }, v)}>Umbenennen</ActionLink>
-                    {removable ? (
-                      <>
-                        <ActionLink
-                          onClick={() => open({ kind: "split", variant: v }, exercise.name + " " + v)}
-                        >
-                          Eigene Übung
-                        </ActionLink>
-                        <ActionLink danger onClick={() => open({ kind: "remove", variant: v })}>
-                          Entfernen
-                        </ActionLink>
-                      </>
-                    ) : null}
-                  </div>
-                )}
-              </Card>
-            );
-          })}
-        </div>
-
-        {panel?.kind === "add" ? (
-          <Card className="mt-2.5 px-4 py-3">
-            <div className="fs-15 font-bold text-ink">Neue Variante</div>
-            <PanelBody
-              panel={panel}
-              sessions={0}
-              text={text}
-              setText={setText}
-              error={error}
-              busy={busy}
-              onCancel={close}
-              onSubmit={submit}
-            />
-          </Card>
-        ) : (
-          <button
-            type="button"
-            onClick={() => open({ kind: "add" })}
-            className="mt-2.5 flex h-[46px] w-full items-center justify-center gap-2 rounded-[13px] border border-dashed fs-14 font-bold text-ink-2"
-            style={{ borderColor: "#cfccc3" }}
-          >
-            <PlusIcon size={14} /> Variante hinzufügen
-          </button>
-        )}
+        <section className="gt-variant-list">
+          <h2 className="label gt-dim gt-screen__h">Aktiv</h2>
+          {variants.map((v) => (
+            <article key={v} className="gt-card gt-variant-card">
+              <div className="gt-variant-card__head">
+                <h3 className="title">{v}</h3>
+                <span className="caption gt-dim">{trainingsText(counts[v] || 0)}</span>
+              </div>
+              <div className="gt-variant-card__actions">
+                <Button variant="ghost" icon="bearbeiten" aria-label={`Umbenennen: ${v}`} disabled={locked} onClick={() => open({ kind: "rename", variant: v }, v)}>
+                  Umbenennen
+                </Button>
+                {removable ? (
+                  <>
+                    <Button
+                      variant="ghost"
+                      icon="hantel"
+                      aria-label={`Eigene Übung: ${v}`} disabled={locked}
+                      onClick={() => open({ kind: "split", variant: v }, exercise.name + " " + v)}
+                    >
+                      Eigene Übung
+                    </Button>
+                    <Button variant="ghost" icon="loeschen" aria-label={`Entfernen: ${v}`} disabled={locked} onClick={() => open({ kind: "remove", variant: v })}>
+                      Entfernen
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+            </article>
+          ))}
+          <Button variant="ghost" icon="plus" disabled={locked} onClick={() => open({ kind: "add" })}>
+            Variante hinzufügen
+          </Button>
+        </section>
 
         {archived.length ? (
-          <div className="mt-7">
-            <SectionLabel className="mb-2">Archiviert</SectionLabel>
-            <p className="mb-2.5 fs-13 leading-snug text-ink-2">
-              Nicht mehr in der Auswahl. Ihre Trainings zählen weiter im Verlauf und in der Statistik.
-            </p>
-            <div className="flex flex-col gap-2.5">
-              {archived.map((a) => (
-                <Card key={a.name} className="flex items-center justify-between gap-3 px-4 py-3">
-                  <div className="min-w-0">
-                    <div className="truncate fs-15 font-bold text-ink">{a.name}</div>
-                    <div className="fs-12.5 text-muted">{trainingsText(a.sessions)}</div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => run(() => upsertExercise(withVariantRestored(exercise, a.name)))}
-                    className="h-[40px] shrink-0 rounded-[12px] bg-accent-soft px-3.5 fs-13 font-bold text-accent"
-                  >
-                    Zurückholen
-                  </button>
-                </Card>
-              ))}
-            </div>
-          </div>
+          <section className="gt-variant-list">
+            <h2 className="label gt-dim gt-screen__h">Archiviert</h2>
+            <p className="text gt-dim">Nicht mehr in der Auswahl. Ihre Trainings zählen weiter im Verlauf und in der Statistik.</p>
+            {restoreFailed ? (
+              <Notice kind="error" title="Nicht zurückgeholt" action="Nochmals versuchen" onAction={() => restore(restoreFailed)}>
+                {restoreFailed}: {FAILED}
+              </Notice>
+            ) : null}
+            {archived.map((a) => (
+              <article key={a.name} className="gt-card gt-variant-card gt-variant-card--archived">
+                <div className="gt-variant-card__head">
+                  <h3 className="title">{a.name}</h3>
+                  <span className="caption gt-dim">{trainingsText(a.sessions)}</span>
+                </div>
+                <Button
+                  variant="secondary"
+                  busy={restoring === a.name}
+                  disabled={busy || (restoring !== null && restoring !== a.name)}
+                  aria-label={`${restoring === a.name ? "Holt zurück" : "Zurückholen"}: ${a.name}`}
+                  onClick={() => restore(a.name)}
+                >
+                  {restoring === a.name ? "Holt zurück" : "Zurückholen"}
+                </Button>
+              </article>
+            ))}
+          </section>
         ) : null}
-
-        {!panel && error ? <div className="mt-3 fs-13 text-neg">{error}</div> : null}
       </div>
+
+      <Sheet
+        open={!!sheetPanel}
+        title={sheet?.title ?? ""}
+        onClose={close}
+        initialFocus={sheetPanel?.kind === "remove" ? "panel" : "field"}
+        actions={
+          sheetPanel?.kind === "remove" ? (
+            <>
+              <Button size="lg" variant="secondary" disabled={busy} onClick={close}>
+                Behalten
+              </Button>
+              <Button size="lg" variant="danger" busy={busy} onClick={() => submit()}>
+                Entfernen
+              </Button>
+            </>
+          ) : (
+            <Button size="lg" type="submit" form={formId} busy={busy}>
+              {sheet?.submit}
+            </Button>
+          )
+        }
+      >
+        <form id={formId} className="gt-sheet-form" onSubmit={submit} noValidate>
+          {sheetPanel && sheetPanel.kind !== "remove" ? (
+            <TextField
+              label={sheetPanel.kind === "split" ? "Name der neuen Übung" : "Name der Variante"}
+              value={text}
+              error={fieldError ?? undefined}
+              onChange={(e) => {
+                setText(e.target.value);
+                setFieldError(null);
+              }}
+            />
+          ) : null}
+          {sheet?.hint ? <p className="text gt-dim">{sheet.hint}</p> : null}
+          {failed && sheet ? (
+            <Notice kind="error" title={sheet.failed}>
+              {FAILED}
+            </Notice>
+          ) : null}
+        </form>
+      </Sheet>
     </Screen>
   );
 }
 
-function PanelBody({
-  panel,
-  sessions,
-  text,
-  setText,
-  error,
-  busy,
-  onCancel,
-  onSubmit,
-}: {
-  panel: Panel;
-  sessions: number;
-  text: string;
-  setText: (v: string) => void;
-  error: string | null;
-  busy: boolean;
-  onCancel: () => void;
-  onSubmit: () => void;
-}) {
-  const hasInput = panel.kind !== "remove";
-  const hint =
-    panel.kind === "rename"
-      ? sessions
-        ? "Die bisherigen Trainings übernehmen den neuen Namen."
-        : null
-      : panel.kind === "remove"
-        ? sessions
+/** Texts per Sheet. The hints are the rules from before, word for word: they say what happens to the trainings. */
+function sheetText(panel: Panel, sessions: number): { title: string; submit: string; failed: string; hint: string | null } {
+  switch (panel.kind) {
+    case "rename":
+      return {
+        title: "Variante umbenennen",
+        submit: "Umbenennen",
+        failed: "Nicht umbenannt",
+        hint: sessions ? "Die bisherigen Trainings übernehmen den neuen Namen." : null,
+      };
+    case "remove":
+      return {
+        title: `«${panel.variant}» entfernen?`,
+        submit: "Entfernen",
+        failed: "Nicht entfernt",
+        hint: sessions
           ? "Die Variante verschwindet aus der Auswahl. Ihre Trainings bleiben im Verlauf und in der Statistik; du kannst sie unter «Archiviert» zurückholen."
-          : "Die Variante hat keine Trainings und wird entfernt."
-        : panel.kind === "split"
-          ? "Neue Übung mit den Einstellungen dieser Variante und dem gleichen Foto." +
-            (sessions === 1 ? " Ihr Training zieht mit." : sessions ? ` Ihre ${sessions} Trainings ziehen mit.` : "") +
-            " Die Variante verschwindet aus dieser Übung."
-          : "Startet mit den Einstellungen der ersten Variante.";
-  const submitLabel =
-    panel.kind === "rename"
-      ? "Umbenennen"
-      : panel.kind === "remove"
-        ? "Entfernen"
-        : panel.kind === "split"
-          ? "Übung erstellen"
-          : "Hinzufügen";
-
-  return (
-    <form
-      className="mt-2.5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit();
-      }}
-    >
-      {hasInput ? (
-        <TextField
-          autoFocus
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={panel.kind === "split" ? "Name der neuen Übung" : "Name der Variante"}
-          aria-label={panel.kind === "split" ? "Name der neuen Übung" : "Name der Variante"}
-        />
-      ) : null}
-      {hint ? <div className={"fs-13 leading-snug text-ink-2" + (hasInput ? " mt-2" : "")}>{hint}</div> : null}
-      {error ? <div className="mt-2 fs-13 text-neg">{error}</div> : null}
-      <div className="mt-3 flex gap-2.5">
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={busy}
-          className="h-[44px] flex-1 rounded-[12px] bg-fill fs-14 font-bold text-ink"
-        >
-          Abbrechen
-        </button>
-        <button
-          type="submit"
-          disabled={busy}
-          className={
-            "h-[44px] flex-1 rounded-[12px] fs-14 font-bold text-white " +
-            (panel.kind === "remove" ? "bg-neg" : "bg-accent")
-          }
-        >
-          {busy ? "Bitte warten …" : submitLabel}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function ActionLink({
-  children,
-  onClick,
-  danger = false,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  danger?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={"py-1 fs-13.5 font-bold " + (danger ? "text-neg" : "text-accent")}
-    >
-      {children}
-    </button>
-  );
+          : "Die Variante hat keine Trainings und wird entfernt.",
+      };
+    case "split":
+      return {
+        title: `«${panel.variant}» als eigene Übung`,
+        submit: "Übung erstellen",
+        failed: "Nicht erstellt",
+        hint:
+          "Neue Übung mit den Einstellungen dieser Variante und dem gleichen Foto." +
+          (sessions === 1 ? " Ihr Training zieht mit." : sessions ? ` Ihre ${sessions} Trainings ziehen mit.` : "") +
+          " Die Variante verschwindet aus dieser Übung.",
+      };
+    case "add":
+      return {
+        title: "Variante hinzufügen",
+        submit: "Hinzufügen",
+        failed: "Nicht hinzugefügt",
+        hint: "Startet mit den Einstellungen der ersten Variante.",
+      };
+  }
 }
 
 function trainingsText(n: number): string {

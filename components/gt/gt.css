@@ -298,6 +298,14 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-archive-item { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .gt-archive-item__open { display: flex; align-items: center; gap: 14px; flex: 1 1 220px; min-width: 0; min-height: 48px; color: inherit; text-decoration: none; border-radius: 12px; }
 .gt-archive-item__text { display: grid; gap: 2px; min-width: 0; } .gt-archive-item__text .title { overflow-wrap: anywhere; hyphens: auto; }
+/* Varianten: eine Karte pro Variante, die Knöpfe brechen bei 320px um. */
+.gt-variants { display: grid; gap: 28px; }
+.gt-variant-list { display: grid; gap: 12px; } .gt-variant-list > .gt-screen__h { margin-bottom: -2px; } .gt-variant-list > .gt-btn { justify-self: start; }
+.gt-variant-card { display: grid; gap: 12px; container: vcard / inline-size; }
+.gt-variant-card__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; min-width: 0; } .gt-variant-card__head .title { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.gt-variant-card__actions { display: flex; flex-wrap: wrap; gap: 6px; } .gt-variant-card__actions > .gt-btn { padding: 0 14px; }
+@container vcard (max-width: 300px) { .gt-variant-card__actions > .gt-btn > .gt-icon { display: none; } }
+.gt-variant-card--archived { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; } .gt-variant-card--archived > .gt-variant-card__head { flex: 1 1 180px; }
 /* Profil: eine Spalte, auch auf breiten Schirmen. Die Statuszeile hält ihren Platz, damit beim Sichern nichts springt. */
 .gt-profile > :not(.gt-top) { width: 100%; max-width: 560px; }
 .gt-profile__mail { overflow-wrap: anywhere; }
