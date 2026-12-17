@@ -77,11 +77,22 @@ function VariantsEditor({ exercise, data }: { exercise: Exercise; data: GymData 
   const [restoring, setRestoring] = useState<string | null>(null);
   const [restoreFailed, setRestoreFailed] = useState<string | null>(null);
   const [created, setCreated] = useState<{ id: string; name: string } | null>(null);
+  // A split retry with the same name keeps its id, even when a refetch has
+  // meanwhile loaded the half-written new exercise (which would make
+  // uniqueExerciseId answer «name-2» and create a duplicate).
+  const [splitAttempt, setSplitAttempt] = useState<{ name: string; id: string } | null>(null);
 
+  const locked = busy || restoring !== null;
   const variants = exercise.variants || [];
   const counts = sessionsByVariant(exercise);
   const archived = archivedVariants(exercise);
   const removable = canRemoveVariant(exercise);
+
+  // The open Sheet only stays while its variant still exists: a refetch may
+  // have removed or renamed it (other device), and a success removes it too.
+  const sheetPanel = panel && (panel.kind === "add" || variants.includes(panel.variant)) ? panel : null;
+  const sessions = sheetPanel && sheetPanel.kind !== "add" ? counts[sheetPanel.variant] || 0 : 0;
+  const sheet = sheetPanel ? sheetText(sheetPanel, sessions) : null;
 
   function open(p: Panel, initialText = "") {
     setPanel(p);
@@ -124,7 +135,8 @@ function VariantsEditor({ exercise, data }: { exercise: Exercise; data: GymData 
 
   function submit(e?: React.FormEvent) {
     e?.preventDefault();
-    if (!panel || busy) return;
+    if (!sheetPanel || locked) return;
+    const panel = sheetPanel;
     if (panel.kind === "rename") {
       const to = text.trim();
       const err = variantNameError(exercise, to, panel.variant);
@@ -146,9 +158,8 @@ function VariantsEditor({ exercise, data }: { exercise: Exercise; data: GymData 
     // split
     const name = text.trim();
     if (!name) return setFieldError("Bitte gib einen Namen ein.");
-    // A failed split leaves the cache untouched (it only updates on success),
-    // so a retry computes the same id and the repository's upsert reuses it.
-    const newId = uniqueExerciseId(name, data.exercises);
+    const newId = splitAttempt?.name === name ? splitAttempt.id : uniqueExerciseId(name, data.exercises);
+    setSplitAttempt({ name, id: newId });
     const { created: c, original } = splitVariant(exercise, panel.variant, name, newId);
     return run(
       () => splitVariantMut(original, c, panel.variant),
@@ -173,8 +184,7 @@ function VariantsEditor({ exercise, data }: { exercise: Exercise; data: GymData 
     }
   }
 
-  const sessions = panel && panel.kind !== "add" ? counts[panel.variant] || 0 : 0;
-  const sheet = panel ? sheetText(panel, sessions) : null;
+
 
   return (
     <Screen>
@@ -193,7 +203,7 @@ function VariantsEditor({ exercise, data }: { exercise: Exercise; data: GymData 
                 <span className="caption gt-dim">{trainingsText(counts[v] || 0)}</span>
               </div>
               <div className="gt-variant-card__actions">
-                <Button variant="ghost" icon="bearbeiten" aria-label={`Umbenennen: ${v}`} onClick={() => open({ kind: "rename", variant: v }, v)}>
+                <Button variant="ghost" icon="bearbeiten" aria-label={`Umbenennen: ${v}`} disabled={locked} onClick={() => open({ kind: "rename", variant: v }, v)}>
                   Umbenennen
                 </Button>
                 {removable ? (
@@ -201,12 +211,12 @@ function VariantsEditor({ exercise, data }: { exercise: Exercise; data: GymData 
                     <Button
                       variant="ghost"
                       icon="hantel"
-                      aria-label={`Eigene Übung: ${v}`}
+                      aria-label={`Eigene Übung: ${v}`} disabled={locked}
                       onClick={() => open({ kind: "split", variant: v }, exercise.name + " " + v)}
                     >
                       Eigene Übung
                     </Button>
-                    <Button variant="ghost" icon="loeschen" aria-label={`Entfernen: ${v}`} onClick={() => open({ kind: "remove", variant: v })}>
+                    <Button variant="ghost" icon="loeschen" aria-label={`Entfernen: ${v}`} disabled={locked} onClick={() => open({ kind: "remove", variant: v })}>
                       Entfernen
                     </Button>
                   </>
@@ -214,7 +224,7 @@ function VariantsEditor({ exercise, data }: { exercise: Exercise; data: GymData 
               </div>
             </article>
           ))}
-          <Button variant="ghost" icon="plus" onClick={() => open({ kind: "add" })}>
+          <Button variant="ghost" icon="plus" disabled={locked} onClick={() => open({ kind: "add" })}>
             Variante hinzufügen
           </Button>
         </section>
@@ -250,12 +260,12 @@ function VariantsEditor({ exercise, data }: { exercise: Exercise; data: GymData 
       </div>
 
       <Sheet
-        open={!!panel}
+        open={!!sheetPanel}
         title={sheet?.title ?? ""}
         onClose={close}
-        initialFocus={panel?.kind === "remove" ? "panel" : "field"}
+        initialFocus={sheetPanel?.kind === "remove" ? "panel" : "field"}
         actions={
-          panel?.kind === "remove" ? (
+          sheetPanel?.kind === "remove" ? (
             <>
               <Button size="lg" variant="secondary" disabled={busy} onClick={close}>
                 Behalten
@@ -272,9 +282,9 @@ function VariantsEditor({ exercise, data }: { exercise: Exercise; data: GymData 
         }
       >
         <form id={formId} className="gt-sheet-form" onSubmit={submit} noValidate>
-          {panel && panel.kind !== "remove" ? (
+          {sheetPanel && sheetPanel.kind !== "remove" ? (
             <TextField
-              label={panel.kind === "split" ? "Name der neuen Übung" : "Name der Variante"}
+              label={sheetPanel.kind === "split" ? "Name der neuen Übung" : "Name der Variante"}
               value={text}
               error={fieldError ?? undefined}
               onChange={(e) => {
