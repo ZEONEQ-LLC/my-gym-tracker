@@ -140,6 +140,7 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 /* ---- Training ---- */
 .gt-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; } .gt-list > .gt-btn { margin-top: 9px; }
 .gt-ex { position: relative; display: flex; align-items: stretch; background: var(--surface); border-radius: var(--radius-plate); color: var(--ink); min-height: 88px; }
+.gt-ex.is-selected .gt-ex__open:focus-visible { outline-offset: 5px; } /* Fokus als zweiter Ring ausserhalb des Auswahlrings. */
 .gt-ex.is-selected::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-plate); box-shadow: inset 0 0 0 3px var(--ink); pointer-events: none; }
 .gt-ex :is(.gt-ex__open, .gt-ex__log) { border: 0; background: none; color: inherit; cursor: pointer; text-align: left; border-radius: var(--radius-plate); }
 .gt-ex__open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 0 12px 16px; }
@@ -305,7 +306,12 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
   .gt-app__main { max-width: none; width: 100%; padding-bottom: 24px; } .gt-app__main .gt-field--search { max-width: 640px; }
 }
 /* Liste bleibt ein Stapel (keine Kacheln nebeneinander) und hält eine Spalte, auch der Kopf mit «+». */
-@container gt-app (min-width: 720px) { :where(.gt-app__main > .gt-screen) > :not(.gt-top), .gt-app__main .gt-top > .gt-top__row { width: 100%; max-width: 640px; } }
+@container gt-app (min-width: 720px) {
+  :where(.gt-app__main > .gt-screen) > :not(.gt-top), .gt-app__main .gt-top > * { width: 100%; max-width: 640px; }
+}
+/* Ohne Spalte daneben (720–1080px, ab 1080px beim leeren Konto) steht die Liste in der Mitte, wie Verlauf. */
+@container gt-app (min-width: 720px) and (max-width: 1079.98px) { .gt-app__main > .gt-screen > :not(.gt-top), .gt-app__main .gt-top > * { margin-inline: auto; } }
+@container gt-app (min-width: 1080px) { .gt-app__grid:not([data-detail]) > .gt-app__main > .gt-screen > :not(.gt-top), .gt-app__grid:not([data-detail]) > .gt-app__main .gt-top > * { margin-inline: auto; } }
 /* Geöffneter /uebung-Screen unter 1080px: deckt Liste und Navigation zu, wie ein eigener Screen. */
 @container gt-app (max-width: 1079.98px) {
   .gt-app__grid[data-open] { grid-template-columns: minmax(0, 1fr); } .gt-app__grid[data-open] > :is(.gt-tabs, .gt-app__main) { display: none; }

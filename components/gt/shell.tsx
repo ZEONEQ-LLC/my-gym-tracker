@@ -61,12 +61,20 @@ export function ScreenHeader({ title, subtitle, onBack, backLabel = "Zurück", a
   const past = !reveal || scrolled;
   React.useEffect(() => {
     if (!reveal) return;
-    const own = ref.current?.parentElement;
-    const sp = own && /auto|scroll/.test(getComputedStyle(own).overflowY) ? own : scrollParent(ref.current);
+    // What scrolls depends on the width (the detail column from 1080px, else the
+    // window), so look it up again when the width crosses that line.
+    let sp: HTMLElement | Window = window;
     const on = () => setScrolled((sp instanceof HTMLElement ? sp.scrollTop : window.scrollY) > 72);
-    const first = requestAnimationFrame(on);
-    sp.addEventListener("scroll", on, { passive: true });
-    return () => { cancelAnimationFrame(first); sp.removeEventListener("scroll", on); };
+    const attach = () => {
+      sp.removeEventListener("scroll", on);
+      const own = ref.current?.parentElement;
+      sp = own && /auto|scroll/.test(getComputedStyle(own).overflowY) ? own : scrollParent(ref.current);
+      sp.addEventListener("scroll", on, { passive: true });
+      on();
+    };
+    const first = requestAnimationFrame(attach);
+    window.addEventListener("resize", attach);
+    return () => { cancelAnimationFrame(first); window.removeEventListener("resize", attach); sp.removeEventListener("scroll", on); };
   }, [reveal]);
   return (
     <header ref={ref} className="gt-head" data-theme="light">
