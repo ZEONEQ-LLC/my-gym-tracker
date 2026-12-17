@@ -11,11 +11,14 @@ export const CATEGORIES = ["Schultern & Nacken", "Brust", "Rücken", "Arme", "Ba
 /** For an exercise without category (the database default as well). */
 export const FALLBACK_CATEGORY = "Weitere";
 
-const fold = (s: string) => s.trim().replace(/\s+/g, " ").toLocaleLowerCase("de-CH");
+/** Tidy text: one Unicode form, single spaces, « & » between words. */
+const tidy = (s: string) => s.normalize("NFC").trim().replace(/\s*&\s*/g, " & ").replace(/\s+/g, " ");
+/** For comparing only: also ignores case and ß/ss (Swiss spelling «Gesäss»). */
+const fold = (s: string) => tidy(s).toLocaleLowerCase("de-CH").replace(/ß/g, "ss");
 
-/** Typed category → the known spelling when it matches apart from case and spaces, else the trimmed text. */
+/** Typed category → the known spelling when it matches apart from case, spaces and ß/ss, else the tidied text. */
 export function canonicalCategory(raw: string, known: readonly string[] = CATEGORIES): string {
-  const text = raw.trim().replace(/\s+/g, " ");
+  const text = tidy(raw);
   const f = fold(text);
   return known.find((k) => fold(k) === f) ?? text;
 }
