@@ -79,7 +79,7 @@ export default function NewExercisePage() {
     <Screen>
       <ScreenHeader backLabel="Abbrechen" title="Neue Übung" />
 
-      <div className="no-scrollbar flex-1 px-[22px] pt-2" style={{ paddingBottom: 110 }}>
+      <div className="flex-1">
         <SectionLabel className="mb-2">Name</SectionLabel>
         <TextField placeholder="z. B. Beinpresse" value={draft.name} onChange={(e) => patch({ name: e.target.value })} />
 

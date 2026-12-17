@@ -57,7 +57,7 @@ export default function TrainingDetailPage() {
     <Screen>
       <ScreenHeader />
 
-      <div className="no-scrollbar flex-1 px-[22px] pt-1" style={{ paddingBottom: 110 }}>
+      <div className="flex-1">
         <Eyebrow>
           {vm.exerciseName}
           {vm.variant ? ` · ${vm.variant}` : ""}

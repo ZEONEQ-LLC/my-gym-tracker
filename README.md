@@ -122,8 +122,7 @@ Ein neues Konto startet **leer** (Empty-States sind Teil des Designs). Zum Teste
 app/                  App-Router-Routen (Tab-Shell als (shell)-Group, /login, /uebung/…)
 components/gt/        Design-System (Komponenten und gt.css)
 components/ui/        Primitives (Card, Felder, Charts, Chips, Screen, …)
-components/exercise/  Feature-Komponenten (ExerciseCard, PhotoUpload)
-components/layout/    BottomTabBar
+components/exercise/  Feature-Komponenten (PhotoUpload, SessionFields, Archiv)
 lib/domain/           Reine Logik: types, selectors (View-Models), drafts, date, migrate, seed
 lib/data/             Repository-Interface, Supabase- + localStorage-Impl, Factory, Query-Provider, Hooks
 lib/supabase/         Browser-/Server-Client, Session-Refresh + Gating, AuthProvider

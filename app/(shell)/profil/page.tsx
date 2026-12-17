@@ -32,7 +32,7 @@ export default function ProfilPage() {
 
   if (isPending || !data) {
     return (
-      <div className="animate-in pt-3.5">
+      <div className="animate-in mx-auto max-w-[480px] px-[22px] pt-3.5">
         <h1 className="fs-30 font-extrabold tracking-[-0.8px] text-ink">Profil</h1>
         {isError ? (
           <LoadError onRetry={() => refetch()} retrying={isFetching} />
@@ -46,7 +46,7 @@ export default function ProfilPage() {
   const { profile } = data;
 
   return (
-    <div className="animate-in">
+    <div className="animate-in mx-auto max-w-[480px] px-[22px] pt-[env(safe-area-inset-top)]">
       <header className="pt-3.5 pb-3">
         <h1 className="fs-30 font-extrabold tracking-[-0.8px] text-ink">Profil</h1>
         <div className="mt-0.5 fs-13 text-ink-2">Deine Angaben und dein Konto.</div>

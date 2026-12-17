@@ -16,7 +16,7 @@ export default function VerlaufPage() {
   const recent = useMemo(() => (data ? vmRecent(data) : []), [data]);
 
   return (
-    <div className="animate-in">
+    <div className="animate-in mx-auto max-w-[480px] px-[22px] pt-[env(safe-area-inset-top)]">
       <header className="pt-3.5 pb-3">
         <h1 className="fs-30 font-extrabold tracking-[-0.8px] text-ink">Verlauf</h1>
         <div className="mt-0.5 fs-13 text-ink-2">Dein Fortschritt und deine Konsequenz.</div>

@@ -34,7 +34,7 @@ export default function ArchivePage() {
   return (
     <Screen>
       <ScreenHeader title="Archiv" />
-      <div className="no-scrollbar flex-1 px-[22px] pt-1 pb-10">
+      <div className="flex-1">
         {isPending ? (
           <CenteredNote>Lädt …</CenteredNote>
         ) : isError ? (

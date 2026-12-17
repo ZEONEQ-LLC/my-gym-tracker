@@ -76,7 +76,7 @@ function EditTrainingForm({ exercise, entry }: { exercise: Exercise; entry: Hist
     <Screen>
       <ScreenHeader backLabel="Abbrechen" title="Training bearbeiten" subtitle={exercise.name} />
 
-      <div className="no-scrollbar flex-1 px-[22px] pt-2" style={{ paddingBottom: 110 }}>
+      <div className="flex-1">
         <SessionFields
           variants={variantOptions}
           variantKey={variantKey}
