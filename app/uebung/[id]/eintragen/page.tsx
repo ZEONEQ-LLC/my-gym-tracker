@@ -37,12 +37,13 @@ export default function LogPage() {
 function LogForm({ exercise, initialVariant }: { exercise: Exercise; initialVariant: string | null }) {
   const router = useRouter();
   const addHistoryEntry = useAddHistoryEntry();
+  const { refetch } = useGymData();
   const [variantKey, setVariantKey] = useState(() => keyFor(exercise, initialVariant));
   const [draft, setDraft] = useState<LogDraft>(() => buildLogDraft(exercise, variantKey));
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   // One id per form: a retry after a failed save can't file the training twice
-  // if the first request reached the database after all.
+  // if the first request reached the database after all (see the catch below).
   const [entryId] = useState(() => "e" + Date.now());
 
   const canSave = !saving && !!draft.date && logHasValidSet(draft);
@@ -69,7 +70,14 @@ function LogForm({ exercise, initialVariant }: { exercise: Exercise; initialVari
         note: draft.note,
       });
       router.back();
-    } catch {
+    } catch (e) {
+      // 23505 (unique violation): an earlier attempt with this id did reach
+      // the database, only its answer got lost. The training is saved.
+      if ((e as { code?: string } | null)?.code === "23505") {
+        await refetch();
+        router.back();
+        return;
+      }
       setSaving(false);
       setFailed(true);
     }
