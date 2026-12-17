@@ -13,7 +13,7 @@ import { DevTools } from "@/components/profile/dev-tools";
 import { Passkeys } from "@/components/profile/passkeys";
 import { ProfileFields } from "@/components/profile/profile-fields";
 import { CenteredNote, LoadError } from "@/components/ui/states";
-import { useGymData, usePasskeysAvailable } from "@/lib/data/hooks";
+import { useClearCache, useGymData, usePasskeysAvailable } from "@/lib/data/hooks";
 import { createClient } from "@/lib/supabase/client";
 import { reloadTo } from "@/lib/supabase/reload-to";
 import { useAuth } from "@/lib/supabase/use-user";
@@ -24,6 +24,8 @@ export default function ProfilPage() {
   const passkeysAvailable = usePasskeysAvailable();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutFailed, setSignOutFailed] = useState(false);
+
+  const clearCache = useClearCache();
 
   async function signOut() {
     setSigningOut(true);
@@ -36,6 +38,7 @@ export default function ProfilPage() {
       setSignOutFailed(true);
       return;
     }
+    clearCache();
     reloadTo("/login");
   }
 

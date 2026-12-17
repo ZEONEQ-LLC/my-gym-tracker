@@ -134,6 +134,16 @@ export function useReplaceAll() {
   return (data: GymData) => m.mutateAsync([data]);
 }
 
+/**
+ * Drop every cached query, before signing out. The full load afterwards starts
+ * empty anyway, but a page the browser restores from its back-forward cache
+ * would still hold the previous user's data in memory.
+ */
+export function useClearCache(): () => void {
+  const qc = useQueryClient();
+  return () => qc.clear();
+}
+
 /** Delete the account (see lib/supabase/account.ts) and drop all cached data. */
 export function useDeleteAccount() {
   const qc = useQueryClient();
