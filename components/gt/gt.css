@@ -160,7 +160,18 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 
 .gt-set { background: var(--surface); border-radius: var(--radius-plate); color: var(--ink); padding: 8px; box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow var(--dur-snap); }
 .gt-set.is-active { box-shadow: inset 0 0 0 2.5px var(--ink); }
-.gt-set__main { display: grid; grid-template-columns: 28px 1fr 14px 1.25fr 48px; align-items: center; gap: 6px; }
+.gt-set__main { display: grid; grid-template-columns: 28px minmax(0, 1fr) 14px minmax(0, 1.4fr) auto; align-items: center; gap: 6px; }
+/* Phones: smaller figures, so «102.5» fits. Below 360px the active set also
+   swaps its number for the remove button. */
+@container (max-width: 400px) {
+  .gt-set .gt-set__cell { padding: 0 8px 0 4px; gap: 3px; }
+  .gt-set .gt-set__cell input { font-size: 20px; }
+}
+@container (max-width: 360px) {
+  .gt-set__main:has(> .gt-iconbtn) { grid-template-columns: 48px minmax(0, 1fr) 12px minmax(0, 1.7fr); gap: 5px; }
+  .gt-set__main:has(> .gt-iconbtn) > .gt-set__no { display: none; }
+  .gt-set__main > .gt-iconbtn { order: -1; }
+}
 .gt-set__no { text-align: center; color: var(--ink-2); } .gt-set__x { text-align: center; color: var(--ink-2); }
 .gt-set__cell { display: flex; align-items: baseline; justify-content: flex-end; gap: 5px; height: 56px; padding: 0 12px 0 6px; box-shadow: inset 0 0 0 1.5px var(--line); border-radius: var(--radius-plate); cursor: text; min-width: 0; }
 .gt-set__cell:focus-within { box-shadow: inset 0 0 0 3px var(--ink); }
