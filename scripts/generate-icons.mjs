@@ -1,7 +1,7 @@
 // Generates every app icon from one SVG design (`npm run icons`).
 //
-// The motif is the dumbbell from the "Übungen" tab icon, drawn on the default
-// Emerald accent with the app's light tokens. Two variants:
+// The motif is the dumbbell from the "Übungen" tab icon: black on Aqua (stage),
+// the outer pins in Orange (accent). Values as in app/tokens.css. Two variants:
 //   • small — bolder strokes, bigger glyph: stays legible in a 16 px browser tab
 //   • large — more breathing room: iOS/Android home screens
 // Rasterised with Playwright's Chromium so 16 px edges stay crisp.
@@ -29,17 +29,11 @@ const VARIANTS = {
 export function iconSvg({ variant = "large", fullBleed = false } = {}) {
   const v = VARIANTS[variant];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#169468"/>
-      <stop offset="1" stop-color="#0d6649"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512"${fullBleed ? "" : ' rx="112"'} fill="url(#bg)"/>
+  <rect width="512" height="512"${fullBleed ? "" : ' rx="112"'} fill="#85ced1"/>
   <g transform="translate(256 256) scale(${v.scale}) translate(-12 -12)" fill="none" stroke-linecap="round">
-    <path d="M3 9v6M21 9v6" stroke="#bfe0d0" stroke-width="${v.outer}"/>
-    <path d="M6 12h12" stroke="#fdfcf9" stroke-width="${v.bar}"/>
-    <path d="M6 7v10M18 7v10" stroke="#fdfcf9" stroke-width="${v.plate}"/>
+    <path d="M3 9v6M21 9v6" stroke="#f55300" stroke-width="${v.outer}"/>
+    <path d="M6 12h12" stroke="#000000" stroke-width="${v.bar}"/>
+    <path d="M6 7v10M18 7v10" stroke="#000000" stroke-width="${v.plate}"/>
   </g>
 </svg>
 `;

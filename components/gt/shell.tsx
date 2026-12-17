@@ -1,0 +1,158 @@
+"use client";
+
+import * as React from "react";
+import { createPortal } from "react-dom";
+import { Button, Icon, IconButton, Press, type IconName } from "./controls";
+import { cx, scrollParent, useLatest } from "./lib";
+
+export type Tab = { id: string; label: string; icon: IconName;
+  /** Mit href wird der Tab ein Link, zum Beispiel "/verlauf". */
+  href?: string };
+export const TABS: Tab[] = [
+  { id: "uebungen", label: "Übungen", icon: "hantel" },
+  { id: "verlauf", label: "Verlauf", icon: "verlauf" },
+  { id: "profil", label: "Profil", icon: "profil" },
+];
+
+/** Hauptnavigation. Auf dem Handy schwebend unten, ab 720px Seitenleiste. */
+export function TabBar({ tabs = TABS, value, onChange, rail }: {
+  tabs?: Tab[]; value: string; onChange?: (id: string) => void;
+  /** Seitenleiste erzwingen; sonst entscheidet die Breite des Containers. */
+  rail?: boolean;
+}) {
+  const i = Math.max(0, tabs.findIndex((t) => t.id === value));
+  return (
+    <nav className={cx("gt-tabs", rail && "gt-tabs--rail")} aria-label="Hauptnavigation" style={{ "--n": tabs.length, "--i": i } as React.CSSProperties}>
+      <span className="gt-tabs__pin" aria-hidden />
+      {tabs.map((t) => (
+        <Press key={t.id} className="gt-tab" href={t.href} aria-current={t.id === value ? "page" : undefined} onClick={() => onChange?.(t.id)}>
+          <Icon name={t.icon} size={24} /><span className="micro">{t.label}</span>
+        </Press>
+      ))}
+    </nav>
+  );
+}
+
+/** Kopffläche in Aqua. Trägt den Titel eines Screens und das, was zuerst gelesen werden soll. */
+export function ScreenTop({ title, eyebrow, action, children, joined }: {
+  title?: string; eyebrow?: string; action?: React.ReactNode; children?: React.ReactNode;
+  /** Schliesst an einen ScreenHeader darüber an. */
+  joined?: boolean;
+}) {
+  return (
+    <div className={cx("gt-top", joined && "gt-top--joined")} data-theme="light">
+      {title ? <div className="gt-top__row"><div>{eyebrow ? <p className="label">{eyebrow}</p> : null}<h1 className="screen-title">{title}</h1></div>{action}</div> : null}
+      {children}
+    </div>
+  );
+}
+
+/** Kopfzeile eines geöffneten Screens: zurück, Titel, eine Aktion. */
+export function ScreenHeader({ title, subtitle, onBack, backLabel = "Zurück", action, reveal }: {
+  title?: string; subtitle?: string; onBack?: () => void; backLabel?: string; action?: React.ReactNode;
+  /** Titel erst zeigen, wenn der grosse Titel darunter weggescrollt ist. */
+  reveal?: boolean;
+}) {
+  const ref = React.useRef<HTMLElement>(null);
+  const [scrolled, setScrolled] = React.useState(false);
+  const past = !reveal || scrolled;
+  React.useEffect(() => {
+    if (!reveal) return;
+    const own = ref.current?.parentElement;
+    const sp = own && /auto|scroll/.test(getComputedStyle(own).overflowY) ? own : scrollParent(ref.current);
+    const on = () => setScrolled((sp instanceof HTMLElement ? sp.scrollTop : window.scrollY) > 72);
+    const first = requestAnimationFrame(on);
+    sp.addEventListener("scroll", on, { passive: true });
+    return () => { cancelAnimationFrame(first); sp.removeEventListener("scroll", on); };
+  }, [reveal]);
+  return (
+    <header ref={ref} className="gt-head" data-theme="light">
+      <IconButton icon="zurueck" label={backLabel} tone="fill" onClick={onBack} />
+      <div className="gt-head__title" data-past={past || undefined} aria-hidden={!past || undefined}>{title ? <span className="label">{title}</span> : null}{subtitle ? <span className="micro">{subtitle}</span> : null}</div>
+      <div className="gt-head__action">{action}</div>
+    </header>
+  );
+}
+
+/** Klebende Hauptaktion am unteren Rand, über der Safe Area. */
+export function ActionBar({ children }: { children: React.ReactNode }) {
+  return <div className="gt-action">{children}</div>;
+}
+
+/** true: Sheets bleiben an Ort, zum Beispiel im Telefonrahmen der Landingpage. Sonst liegen sie am body. */
+export const SheetInline = React.createContext(false);
+
+/** Sheet von unten; ab 720px ein Dialog in der Mitte. Escape und Tippen auf den Grund schliessen. */
+export function Sheet({ open, title, aside, onClose, children, actions }: {
+  open: boolean; title: string;
+  /** Wert neben dem Titel, zum Beispiel das gewählte Gewicht. */
+  aside?: React.ReactNode;
+  onClose: () => void; children: React.ReactNode; actions?: React.ReactNode;
+}) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const id = React.useId();
+  const inline = React.useContext(SheetInline);
+  const close = useLatest(onClose);
+  React.useEffect(() => {
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    ref.current?.focus({ preventScroll: true });
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close.current();
+      if (e.key !== "Tab" || !ref.current) return;
+      const f = Array.from(ref.current.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea,a[href],[tabindex="0"]'));
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1], a = document.activeElement;
+      if (e.shiftKey && (a === first || a === ref.current)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("keydown", key); before?.focus?.({ preventScroll: true }); };
+  }, [close, open]);
+  if (!open) return null;
+  const sheet = (
+    <div className="gt-sheet" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} className="gt-sheet__panel" role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}>
+        <div className="gt-sheet__head"><h2 id={id} className="title">{title}</h2>{aside ? <div className="gt-sheet__aside">{aside}</div> : null}<IconButton icon="x" label="Schliessen" onClick={onClose} /></div>
+        <div className="gt-sheet__body">{children}</div>
+        {actions ? <div className="gt-sheet__actions">{actions}</div> : null}
+      </div>
+    </div>
+  );
+  return inline || typeof document === "undefined" ? sheet : createPortal(sheet, document.body);
+}
+
+/** Meldung im Fluss des Screens. */
+export function Notice({ kind = "info", title, children, action, onAction }: {
+  kind?: "info" | "success" | "error"; title: string; children?: React.ReactNode; action?: string; onAction?: () => void;
+}) {
+  return (
+    <div className={cx("gt-notice", `gt-notice--${kind}`)} role={kind === "error" ? "alert" : "status"}>
+      <Icon name={{ info: "info", success: "check", error: "achtung" }[kind]} size={22} />
+      <div><p className="label">{title}</p>{children ? <p className="caption">{children}</p> : null}
+        {action ? <button type="button" className="gt-link label" onClick={onAction}>{action}</button> : null}</div>
+    </div>
+  );
+}
+
+/** Leerer Zustand: sagt, was als Nächstes zu tun ist. */
+export function EmptyState({ title, children, action, onAction }: { title: string; children: React.ReactNode; action?: string; onAction?: () => void }) {
+  return (
+    <div className="gt-empty">
+      <span className="gt-empty__holes" aria-hidden><i /><i /><i /><i /><i /></span>
+      <p className="title">{title}</p><p className="text">{children}</p>
+      {action ? <Button icon="plus" onClick={onAction}>{action}</Button> : null}
+    </div>
+  );
+}
+
+/** Rahmen der App: Navigation, Liste, ab 1080px daneben das Detail. */
+export function AppShell({ tab, onTab, tabs, children, detail }: { tab: string; onTab?: (id: string) => void; tabs?: Tab[]; children: React.ReactNode; detail?: React.ReactNode }) {
+  return (
+    <div className="gt-app"><div className="gt-app__grid" data-detail={detail ? true : undefined}>
+      <TabBar tabs={tabs} value={tab} onChange={onTab} />
+      <main className="gt-app__main">{children}</main>
+      {detail ? <aside className="gt-app__detail">{detail}</aside> : null}
+    </div></div>
+  );
+}

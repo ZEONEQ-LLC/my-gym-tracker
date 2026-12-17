@@ -1,52 +1,44 @@
 @import "tailwindcss";
 
+@import "./tokens.css";
+@import "../components/gt/gt.css";
+
 /*
-  Design tokens (README "Design Tokens"). Colors are exposed as Tailwind color
-  utilities via the `--color-*` namespace. The accent is driven by the runtime
-  CSS variables --accent / --accent-soft (set by applyAccent), so `bg-accent`
-  and `text-accent` follow the selected theme.
+  Tailwind-Farben zeigen auf die Design-Tokens aus tokens.css. `inline`, damit
+  bg-surface & Co. dem Theme folgen, auch in einem Bereich mit eigenem data-theme.
 */
-@theme {
-  --color-accent: var(--accent, #117a57);
-  --color-accent-soft: var(--accent-soft, #e4f1ea);
+@theme inline {
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-stage: var(--stage);
+  --color-app: var(--app);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
 
-  /* Secondary text greys, darkened from the handoff (#8a8f95 / #9aa0a6 /
-     #a7a399, ~2.5–3:1) to ≥4:1 on the light surfaces for readability. */
-  --color-ink: #1d2024;
-  --color-ink-2: #5f656b;
-  --color-muted: #6f757b;
-  --color-eyebrow: #7d796f;
-  /* Input placeholders keep the light grey so they don't read as values. */
-  --color-placeholder: #9aa0a6;
-
-  --color-surface: #fdfcf9;
-  --color-line: #e8e5dd;
-  --color-app: #f7f6f3;
-
-  --color-fill: #efeee9;
-  --color-fill-2: #f1f0eb;
-  --color-dashed: #cfccc3;
-
-  --color-pos: #117a57;
-  --color-pos-bg: #e4f1ea;
-  --color-neg: #b0473b;
-  --color-neg-bg: #f7e9e6;
-
-  --color-bar-prior: #d7e7df;
-  --color-bar-light: #bfe0d0;
-  --color-bar-empty: #ececea;
-
-  --font-sans: var(--font-hanken), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  /* ÜBERGANG: alte Namen, damit noch nicht umgebaute Screens lesbar bleiben.
+     Das letzte Paket löscht diesen Block, sobald keine Datei mehr einen davon nutzt. */
+  --color-accent-soft: var(--stage);
+  --color-muted: var(--ink-2);
+  --color-eyebrow: var(--ink-2);
+  --color-placeholder: var(--ink-2);
+  --color-fill: var(--surface);
+  --color-fill-2: var(--surface);
+  --color-dashed: var(--line);
+  --color-pos: var(--ink);
+  --color-pos-bg: var(--stage);
+  --color-neg: var(--ink);
+  --color-neg-bg: var(--surface);
+  --color-bar-prior: var(--line);
+  --color-bar-light: var(--line);
+  --color-bar-empty: var(--app);
+  --font-mono: var(--font-anybody), ui-monospace, monospace;
 }
 
 :root {
-  --accent: #117a57;
-  --accent-soft: #e4f1ea;
-  /* Global text size multiplier. Every font size is written as `fs-<px>` (the
-     handoff's px value) and rendered at px × --text-scale. Layout sizes stay
-     in px, so only the type grows. Not in @theme: `--text-*` is Tailwind's
-     font-size namespace. */
+  color-scheme: light dark;
+  /* ÜBERGANG: nur noch für die alten fs-*-Klassen. Die neuen Text-Stile sind schon gross genug. */
   --text-scale: 1.2;
 }
 
@@ -67,8 +59,8 @@ body {
 }
 
 body {
-  background: var(--color-app);
-  color: var(--color-ink);
+  background: var(--app);
+  color: var(--ink);
   font-family: var(--font-sans);
   /* fill the device viewport, including iOS dynamic toolbars */
   min-height: 100dvh;
