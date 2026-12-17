@@ -21,9 +21,6 @@ export type AvatarKey = (typeof AVATARS)[number]["key"];
 /** Error text when the avatar column is missing (the UI words its Notice after it). */
 export const AVATAR_MIGRATION_MISSING = "Avatare sind noch nicht eingerichtet (Datenbank-Update fehlt).";
 
-/** Same pattern as the check constraint profiles_avatar_format. */
-export const AVATAR_KEY_RE = /^[a-z][a-z0-9-]{1,31}$/;
-
 export function isAvatarKey(k: unknown): k is AvatarKey {
   return typeof k === "string" && AVATARS.some((a) => a.key === k);
 }

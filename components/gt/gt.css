@@ -46,6 +46,7 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 
 /* ---- Eingabe ---- */
 .gt-field { display: grid; gap: var(--space-2); color: var(--ink); }
+.gt-field__box > input { align-self: stretch; } /* die ganze Box ist die Trefferfläche */
 .gt-field__box { display: flex; align-items: center; gap: 10px; min-height: var(--control-h); padding: 0 var(--space-4); border-radius: var(--radius-plate); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--ink-2); transition: box-shadow var(--dur-snap); }
 .gt-field__box:focus-within { box-shadow: inset 0 0 0 3px var(--ink); }
 .gt-field__box input, .gt-field__box textarea { flex: 1; min-width: 0; width: 100%; border: 0; outline: 0; background: none; color: var(--ink); padding: 0; }
@@ -434,5 +435,12 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 @container landing (min-width: 1080px) { .gt-zug__plates span { display: block; } .gt-zug__plates > div { padding-right: calc(50cqw - min(50cqw, 620px) + 372px); } .gt-lab { padding: 150px 0 112px; } .gt-tl { padding: 112px 0 96px; } .gt-home { padding-top: 112px; } .gt-cta__in { padding-top: 120px; padding-bottom: 100px; } .gt-landing .gt-cta .gt-h2 { font-size: clamp(88px, 8.6cqw, 124px); } .gt-hero__rig { padding-left: 24px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  [class^="gt-"], [class^="gt-"]::before, [class*=" gt-"], .gt-machine * { animation: none !important; transition-duration: 1ms !important; transition-delay: 0s !important; }
+  /* Alles, auch Elemente ohne gt-Klasse (Inline-Stile, Listen der Landingpage). */
+  *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+}
+/* Erzwungene Farben (Windows-Kontrast): Schatten und Hintergründe fallen weg, Ränder zeichnen die Flächen nach. */
+@media (forced-colors: active) {
+  .gt-btn, .gt-iconbtn, .gt-chip, .gt-quick, .gt-field__box, .gt-card, .gt-ex, .gt-session, .gt-stat, .gt-notice, .gt-sheet__panel, .gt-install, .gt-variant-card, .gt-archive-item, .gt-empty, .gt-tabs, .gt-seg, .gt-rail__bar, .gt-stepper__btn { border: 2px solid CanvasText; }
+  .gt-btn--primary, .gt-tab[aria-current], .gt-tab[aria-selected="true"] { border-color: Highlight; }
+  .gt-field__box:focus-within { outline: 3px solid Highlight; outline-offset: 2px; }
 }

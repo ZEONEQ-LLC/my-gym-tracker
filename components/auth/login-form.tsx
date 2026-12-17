@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { AuthHead, AuthScreen } from "@/components/auth/auth-screen";
 import { Button, TextField } from "@/components/gt/controls";
@@ -18,6 +18,7 @@ import {
 } from "@/lib/supabase/auth-messages";
 import { createClient } from "@/lib/supabase/client";
 import { autofillSupported, cancelPasskeyAutofill, signInWithPasskey } from "@/lib/supabase/passkeys";
+import { reloadTo } from "@/lib/supabase/reload-to";
 
 type Mode = "login" | "register" | "reset";
 
@@ -72,7 +73,6 @@ function focusField(id: string) {
 /** Sign-in, sign-up and password reset in one form. /login and /registrieren
  *  only differ in the mode they start with. */
 export function LoginForm({ initialMode }: { initialMode: "login" | "register" }) {
-  const router = useRouter();
   const installed = useStandalone();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
@@ -103,8 +103,7 @@ export function LoginForm({ initialMode }: { initialMode: "login" | "register" }
         const result = await signInWithPasskey({ autofill: true });
         if (!active) return;
         if (result.status === "ok") {
-          router.replace("/");
-          router.refresh();
+          reloadTo("/");
           return;
         }
         if (result.status === "error") {
@@ -121,7 +120,7 @@ export function LoginForm({ initialMode }: { initialMode: "login" | "register" }
       active = false;
       cancelPasskeyAutofill();
     };
-  }, [passkeys, autofillRound, router]);
+  }, [passkeys, autofillRound]);
 
   function clearFeedback() {
     setMessage(null);
@@ -137,8 +136,7 @@ export function LoginForm({ initialMode }: { initialMode: "login" | "register" }
     let result = await signInWithPasskey();
     if (result.status === "expired") result = await signInWithPasskey();
     if (result.status === "ok") {
-      router.replace("/");
-      router.refresh();
+      reloadTo("/");
       return;
     }
     setLoading(false);
@@ -239,8 +237,7 @@ export function LoginForm({ initialMode }: { initialMode: "login" | "register" }
         focusField(PASSWORD_ID);
         return;
       }
-      router.replace("/");
-      router.refresh();
+      reloadTo("/");
       return;
     }
 
@@ -270,8 +267,7 @@ export function LoginForm({ initialMode }: { initialMode: "login" | "register" }
       setLoading(false);
       return;
     }
-    router.replace("/");
-    router.refresh();
+    reloadTo("/");
   }
 
   const passkeyButton =

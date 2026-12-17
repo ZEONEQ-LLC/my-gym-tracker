@@ -8,18 +8,10 @@ import { AVATARS, type AvatarKey, isAvatarKey } from "./avatars";
 import { categoryOf, groupOrder } from "./categories";
 import { DEFAULT_VARIANT, Exercise, GymData, HistoryEntry, Profile, SetEntry } from "./types";
 
-const ACCENT = "var(--accent, #117a57)";
-
 // ---------- small helpers ----------
 
 export function topW(sets: SetEntry[]): number {
   return sets.length ? Math.max(...sets.map((s) => Number(s.weight) || 0)) : 0;
-}
-
-export function repsText(sets: SetEntry[]): string {
-  const n = sets.length;
-  const reps = sets.map((s) => s.reps).join("·");
-  return (n === 1 ? "1 Satz" : n + " Sätze") + " · " + reps + " Wdh";
 }
 
 // ---------- archive ----------
@@ -161,11 +153,6 @@ export function progressToday(ex: Exercise, day: string = todayISO()): DayProgre
   return { done, total, complete: open.length === 0, open };
 }
 
-/** Done-today flag for a single exercise (derived, never stored). */
-export function isDoneToday(ex: Exercise): boolean {
-  return progressToday(ex).complete;
-}
-
 // ---------- progress delta (shared by Gerät and Verlauf) ----------
 
 export type DeltaKind = "up" | "down" | "hold" | "new";
@@ -295,8 +282,8 @@ export type EntryVM = {
   topWeight: number;
   /** Σ reps × weight, formatted de-CH (e.g. "3’150"). */
   volumeText: string;
+  /** Trimmed; empty when there is none. */
   note: string;
-  hasNote: boolean;
 };
 
 export function vmEntry(ex: Exercise, entryId: string): EntryVM | null {
@@ -317,8 +304,7 @@ export function vmEntry(ex: Exercise, entryId: string): EntryVM | null {
     setCount: e.sets.length,
     topWeight: topW(e.sets),
     volumeText: Math.round(volume).toLocaleString("de-CH"),
-    note: e.note || "",
-    hasNote: !!(e.note && e.note.trim()),
+    note: (e.note || "").trim(),
   };
 }
 
@@ -521,5 +507,3 @@ export function vmAvatarOptions(profile: Profile): {
     ],
   };
 }
-
-export { ACCENT };
