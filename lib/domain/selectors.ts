@@ -236,7 +236,7 @@ export function vmDetail(ex: Exercise, key: string): DetailVM {
     return { name, value: v === "—" ? "" : v };
   });
 
-  const hist = (ex.history || []).filter((e) => (ex.variants ? e.variant === key : true));
+  const hist = (ex.history || []).filter((e) => (ex.variants?.length ? e.variant === key : true));
   const newest = hist.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
   const history: DetailSessionVM[] = newest.map((e) => ({
     id: e.id,
@@ -255,7 +255,7 @@ export function vmDetail(ex: Exercise, key: string): DetailVM {
     group: ex.group,
     name: ex.name,
     photo: ex.photo || null,
-    hasVariants: !!ex.variants,
+    hasVariants: !!ex.variants?.length,
     variants: ex.variants ?? [],
     settings,
     goal: (ex.targetSets || 3) + " × " + (ex.targetReps || 10),
@@ -295,14 +295,14 @@ export function vmEntry(ex: Exercise, entryId: string): EntryVM | null {
   const volume = e.sets.reduce((sum, s) => sum + (Number(s.reps) || 0) * (Number(s.weight) || 0), 0);
   return {
     exerciseName: ex.name,
-    variant: ex.variants ? e.variant : null,
+    variant: ex.variants?.length ? e.variant : null,
     dateLong: fmtDateLong(e.date),
     dateShort: fmtDate(e.date),
     rel: fmtRel(e.date),
     sets: e.sets.map((s, i) => ({ n: i + 1, reps: s.reps, weight: s.weight })),
     best: Math.max(
       topW(e.sets),
-      ...(ex.history || []).filter((h) => !ex.variants || h.variant === e.variant).map((h) => topW(h.sets)),
+      ...(ex.history || []).filter((h) => !ex.variants?.length || h.variant === e.variant).map((h) => topW(h.sets)),
     ),
     setCount: e.sets.length,
     topWeight: topW(e.sets),

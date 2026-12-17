@@ -29,7 +29,7 @@ export function ProgressBars({ bars, plate = 5, height = 150 }: {
   return (
     <div className="gt-bars" role="img" aria-label={"Höchstes Gewicht: " + bars.map((b) => `${b.label} ${fmtKg(b.kg)} kg`).join(", ")}>
       {bars.map((b, i) => (
-        <div key={b.label} className="gt-bars__col" data-now={i === bars.length - 1 || undefined}>
+        <div key={i} className="gt-bars__col" data-now={i === bars.length - 1 || undefined}>
           <LoadNumber kg={b.kg} min={min} max={max} size="sm" unit={false} />
           <span className="gt-bars__bar" style={{ height: (b.kg / max) * height, "--pl": (plate / max) * height + "px", "--d": i * 45 + "ms" } as React.CSSProperties} />
           <span className="micro">{b.label}</span>

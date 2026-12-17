@@ -34,7 +34,7 @@ export default function ExerciseDetailPage() {
   const exercise = data?.exercises.find((e) => e.id === id);
   const [variant, setVariant] = useState<string | null>(null);
 
-  const activeVariant = exercise?.variants ? variant ?? exercise.variants[0] : null;
+  const activeVariant = exercise?.variants?.length ? variant ?? exercise.variants[0] : null;
   const key = exercise ? keyFor(exercise, activeVariant) : "default";
   const vm = useMemo(() => (exercise ? vmDetail(exercise, key) : null), [exercise, key]);
 
@@ -63,8 +63,8 @@ export default function ExerciseDetailPage() {
     setRestoreError(null);
     try {
       await setArchived(exercise!.id, false);
-    } catch (e) {
-      setRestoreError(e instanceof Error ? e.message : "Prüfe die Verbindung und versuche es nochmals.");
+    } catch {
+      setRestoreError("Prüfe die Verbindung und versuche es nochmals.");
     } finally {
       setRestoring(false);
     }
@@ -99,6 +99,7 @@ export default function ExerciseDetailPage() {
   }
 
   const pickPhoto = () => {
+    if (photoBusy) return;
     setPhotoError(null);
     if (vm.photo) setPhotoSheet(true);
     else fileRef.current?.click();
@@ -119,7 +120,7 @@ export default function ExerciseDetailPage() {
             <p className="label">{`${vm.group}, Ziel ${vm.goal}`}</p>
             <h1 className="screen-title">{vm.name}</h1>
           </div>
-          <PhotoSlot src={vm.photo} alt={`Foto von ${vm.name}`} size={64} onPick={pickPhoto} />
+          <PhotoSlot src={vm.photo} alt={`Foto von ${vm.name}`} size={64} onPick={pickPhoto} label={vm.photo ? "Foto vom Gerät" : undefined} />
         </div>
         {vm.hasVariants ? <Variants label="Variante" options={vm.variants} value={key} onChange={setVariant} /> : null}
         <div>
@@ -129,7 +130,7 @@ export default function ExerciseDetailPage() {
       </ScreenTop>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
 
-      {photoError ? (
+      {photoError && !photoSheet ? (
         <Notice kind="error" title="Foto nicht gesichert">
           {photoError}
         </Notice>
@@ -195,7 +196,7 @@ export default function ExerciseDetailPage() {
       <Sheet
         open={photoSheet}
         title="Foto vom Gerät"
-        onClose={() => setPhotoSheet(false)}
+        onClose={() => (photoBusy ? undefined : setPhotoSheet(false))}
         actions={
           <>
             <Button block size="lg" variant="secondary" icon="kamera" disabled={photoBusy} onClick={() => fileRef.current?.click()}>
