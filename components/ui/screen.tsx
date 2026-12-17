@@ -15,7 +15,11 @@ import { cn } from "@/lib/cn";
 export const InColumn = createContext(false);
 
 /** Outer wrapper for a pushed sub-screen. */
-export function Screen({ children, className, root }: {
+export function Screen({
+  children,
+  className,
+  root,
+}: {
   children: React.ReactNode;
   className?: string;
   /** The Gerät screen: next to the list (from 1080px) it needs no back button. */
