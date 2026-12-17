@@ -4,6 +4,8 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AuthHead, AuthScreen } from "@/components/auth/auth-screen";
+import { Button } from "@/components/gt/controls";
 import { CONFIRM_OTP_TYPES } from "@/lib/supabase/auth-messages";
 
 export const metadata: Metadata = { title: "Bestätigen" };
@@ -11,7 +13,9 @@ export const metadata: Metadata = { title: "Bestätigen" };
 const TEXTS = {
   confirm: {
     title: "E-Mail bestätigen",
-    intro: "Tippe auf den Button, um dein Konto zu aktivieren. Danach bist du angemeldet.",
+    // Links from e-mails open in the browser, not in the installed app.
+    intro:
+      "Tippe auf den Button, um dein Konto zu aktivieren. Danach bist du hier im Browser angemeldet. Hast du die App schon auf dem Homescreen, melde dich danach auch dort an.",
     button: "E-Mail bestätigen",
     notMe: "Du hast dich nicht registriert? Dann schliesse diese Seite einfach.",
   },
@@ -33,35 +37,35 @@ export default async function BestaetigenPage({ searchParams }: Props) {
   const text = type === "recovery" ? TEXTS.recovery : TEXTS.confirm;
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col justify-center px-[22px]">
-      <div className="animate-in">
-        <div className="fs-13 font-semibold tracking-[0.3px] text-accent">Gym Tracker</div>
-        <h1 className="mt-1 fs-30 font-extrabold tracking-[-0.8px] text-ink">{text.title}</h1>
+    <AuthScreen>
+      <AuthHead title={text.title}>
+        <p className="text gt-dim">
+          {valid ? (
+            text.intro
+          ) : (
+            <>
+              Dieser Link ist unvollständig. Öffne ihn direkt aus der E-Mail oder{" "}
+              <Link href="/login" className="gt-textlink">
+                melde dich an
+              </Link>
+              .
+            </>
+          )}
+        </p>
+      </AuthHead>
 
-        {valid ? (
-          <>
-            <p className="mt-1 fs-13.5 leading-snug text-ink-2">{text.intro}</p>
-            <form method="post" action="/auth/confirm" className="mt-7">
-              <input type="hidden" name="token_hash" value={tokenHash} />
-              <input type="hidden" name="type" value={type} />
-              <button type="submit" className="h-[50px] w-full rounded-[14px] bg-accent fs-15 font-bold text-white">
-                {text.button}
-              </button>
-            </form>
-            <p className="mt-4 text-center fs-12.5 leading-snug text-ink-2">
-              {text.notMe}
-            </p>
-          </>
-        ) : (
-          <p className="mt-1 fs-13.5 leading-snug text-ink-2">
-            Dieser Link ist unvollständig. Öffne ihn direkt aus der E-Mail oder{" "}
-            <Link href="/login" className="font-semibold text-accent">
-              melde dich an
-            </Link>
-            .
-          </p>
-        )}
-      </div>
-    </div>
+      {valid ? (
+        <>
+          <form method="post" action="/auth/confirm" className="gt-auth__form">
+            <input type="hidden" name="token_hash" value={tokenHash} />
+            <input type="hidden" name="type" value={type} />
+            <Button type="submit" block size="lg">
+              {text.button}
+            </Button>
+          </form>
+          <p className="caption">{text.notMe}</p>
+        </>
+      ) : null}
+    </AuthScreen>
   );
 }
