@@ -21,7 +21,9 @@ let closed: boolean | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-// At module load, so the event isn't missed when it comes before the list mounts.
+// At module load. InstallListener in the root layout loads this module on every
+// page, so the event isn't missed when Chrome fires it before the list (e.g.
+// right after signing up on /registrieren).
 if (typeof window !== "undefined") {
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault(); // keep Chrome's own bar away; our button asks instead
@@ -100,6 +102,11 @@ async function install() {
   } catch {
     // dismissed or not allowed: nothing to do
   }
+}
+
+/** Rendered once in the root layout only to load this module (and its listener) on every page. */
+export function InstallListener() {
+  return null;
 }
 
 /** In the exercise list, under the head; shown once there is at least one exercise. */

@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { QueryProvider } from "@/lib/data/query-provider";
 import { GtProvider } from "@/components/gt/provider";
+import { InstallListener } from "@/components/layout/install-hint";
 import { AuthProvider } from "@/lib/supabase/use-user";
 
 // Variable fonts, self-hosted (SIL Open Font License, see app/fonts/). The
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthProvider>
           <QueryProvider>
             <GtProvider>{children}</GtProvider>
+            <InstallListener />
           </QueryProvider>
         </AuthProvider>
       </body>
