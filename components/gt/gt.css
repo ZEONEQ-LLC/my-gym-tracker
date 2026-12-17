@@ -284,6 +284,14 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-avatars__disc { position: relative; display: block; } .gt-avatars__disc > svg.gt-avatar { box-shadow: 0 0 0 2px var(--line); }
 .gt-avatars__mark { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; display: grid; place-items: center; transform: none; }
 .gt-avatars__mark[data-on] { transform: none; } .gt-avatars__mark .gt-btn__spin { width: 14px; height: 14px; border-width: 2px; }
+/* Paket 4: Eigenschaften, Kategorie, Foto, Varianten beim Anlegen, Archivieren. */
+.gt-param { display: flex; align-items: flex-end; gap: 8px; } .gt-param > .gt-field { flex: 1; min-width: 0; } .gt-param > .gt-iconbtn { flex: none; margin-bottom: 1px; }
+.gt-sheet-form { display: grid; gap: 16px; }
+.gt-category, .gt-variant-rows, .gt-archive-actions, .gt-photo-field { display: grid; gap: 12px; } .gt-category > .gt-screen__h, .gt-variant-rows > .gt-screen__h { margin-bottom: -2px; }
+.gt-archive-actions > .gt-btn, .gt-variant-rows > .gt-btn, .gt-card--rails > .gt-btn { justify-self: start; }
+.gt-photo-field__row { display: flex; align-items: center; gap: 14px; }
+.gt-chip { max-width: 100%; text-align: start; overflow-wrap: anywhere; }
+@container (max-width: 340px) { .gt-two:has(> .gt-stepper) { grid-template-columns: minmax(0, 1fr); } }
 /* Profil: eine Spalte, auch auf breiten Schirmen. Die Statuszeile hält ihren Platz, damit beim Sichern nichts springt. */
 .gt-profile > :not(.gt-top) { width: 100%; max-width: 560px; }
 .gt-profile__mail { overflow-wrap: anywhere; }

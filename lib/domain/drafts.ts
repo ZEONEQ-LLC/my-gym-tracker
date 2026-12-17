@@ -2,6 +2,7 @@
 // Drafts hold string-typed fields (raw input values); they are parsed into the
 // domain model only on save.
 
+import { canonicalCategory, categoryOf, FALLBACK_CATEGORY } from "./categories";
 import { todayISO } from "./date";
 import {
   DEFAULT_TARGET_REPS,
@@ -20,22 +21,122 @@ export type LogDraft = {
   note: string;
 };
 
-export type ParamDraft = { name: string; value: string };
+// ---------- settings (machine properties) ----------
+
+/** The rails a value can sit on. Everything else is typed into a text field. */
+export type RailScale = "1-8" | "1-10" | "A-H";
+export type ParamScale = RailScale | "text";
+
+/**
+ * One property row while editing. `scale` is fixed when the row comes into the
+ * draft or is changed in its Sheet, never per render: dragging a 1–10 rail from
+ * 9 to 7 must not turn it into a 1–8 rail under the finger. `id` keeps rails and
+ * the Sheet's return focus stable across renames.
+ */
+export type ParamDraft = { id: string; name: string; value: string; scale: ParamScale };
+
+const range = (n: number) => Array.from({ length: n }, (_, i) => String(i + 1));
+export const RAIL_POSITIONS: Record<RailScale, readonly string[]> = {
+  "1-8": range(8),
+  "1-10": range(10),
+  "A-H": ["A", "B", "C", "D", "E", "F", "G", "H"],
+};
+
+/** Which control a value gets: whole number 1–8, 9 or 10, one letter A–H, else a text field. Exact match. */
+export function paramScale(value: string): ParamScale {
+  if (/^[1-8]$/.test(value)) return "1-8";
+  if (value === "9" || value === "10") return "1-10";
+  if (/^[A-H]$/.test(value)) return "A-H";
+  return "text";
+}
+
+/** Rows for a stored settings object, in its order. */
+export function paramRows(settings: Record<string, string> | undefined): ParamDraft[] {
+  return Object.entries(settings ?? {}).map(([name, v], i) => {
+    const value = String(v ?? "");
+    return { id: "p" + i, name, value, scale: paramScale(value) };
+  });
+}
+
+function nextParamId(rows: ParamDraft[]): string {
+  const n = rows.reduce((m, r) => Math.max(m, parseInt(r.id.slice(1), 10) + 1 || 0), 0);
+  return "p" + Math.max(n, rows.length);
+}
+
+/** A rail drag or typing: the value changes, the control stays. */
+export function withParamValue(rows: ParamDraft[], id: string, value: string): ParamDraft[] {
+  return rows.map((r) => (r.id === id ? { ...r, value } : r));
+}
+
+/** From the Sheet: id null appends, an existing id is replaced in place. The control is chosen again only if the value changed. */
+export function withParamSaved(rows: ParamDraft[], edit: { id: string | null; name: string; value: string }): ParamDraft[] {
+  const name = edit.name.trim();
+  const value = edit.value.trim();
+  if (edit.id === null) return [...rows, { id: nextParamId(rows), name, value, scale: paramScale(value) }];
+  return rows.map((r) => (r.id === edit.id ? { ...r, name, value, scale: value === r.value ? r.scale : paramScale(value) } : r));
+}
+
+export function withParamRemoved(rows: ParamDraft[], id: string): ParamDraft[] {
+  return rows.filter((r) => r.id !== id);
+}
+
+/** Error for a property name, or null. A name that exists already (ignoring case) would silently overwrite the other row. */
+export function paramNameError(rows: ParamDraft[], raw: string, selfId: string | null): string | null {
+  const name = raw.trim().toLowerCase();
+  if (!name) return "Gib der Eigenschaft einen Namen.";
+  if (rows.some((r) => r.id !== selfId && r.name.trim().toLowerCase() === name)) return "Diese Eigenschaft gibt es schon.";
+  return null;
+}
+
+/** Stored form: trimmed names, rows without a name dropped, the first of two equal names wins. */
+export function paramsToSettings(rows: ParamDraft[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const r of rows) {
+    const name = r.name.trim();
+    if (name && !(name in out)) out[name] = r.value;
+  }
+  return out;
+}
+
+/** Target sets/reps from the draft: a whole number from 1, else the fallback. */
+export function parseTarget(raw: string, fallback: number): number {
+  return Math.max(1, parseInt(raw, 10) || fallback);
+}
+
+// ---------- category ----------
+
+/** The last chip: shows a field for an own category. */
+export const CUSTOM_CATEGORY = "Eigene …";
+
+/** choice: a chip label, CUSTOM_CATEGORY, or "" for none chosen yet. */
+export type CategoryDraft = { choice: string; custom: string };
+
+export function categoryError(d: CategoryDraft): string | null {
+  return d.choice === CUSTOM_CATEGORY && !d.custom.trim() ? "Gib der Kategorie einen Namen." : null;
+}
+
+/** The category to store. None chosen → «Weitere»; a typed «brust» → «Brust». */
+export function categoryFromDraft(d: CategoryDraft, known: readonly string[]): string {
+  if (d.choice === CUSTOM_CATEGORY) return canonicalCategory(d.custom, known) || FALLBACK_CATEGORY;
+  return d.choice || FALLBACK_CATEGORY;
+}
+
+// ---------- forms ----------
 
 export type EditDraft = {
   rows: ParamDraft[];
   note: string;
   targetSets: string;
   targetReps: string;
+  category: CategoryDraft;
 };
 
 export type NewExerciseDraft = {
   name: string;
-  group: string;
-  customGroup: string;
+  category: CategoryDraft;
   photo: string | null;
-  useVariants: boolean;
-  variantRows: { name: string }[];
+  /** Empty: an exercise without variants. */
+  variantRows: { id: string; name: string }[];
   targetSets: string;
   targetReps: string;
   paramRows: ParamDraft[];
@@ -98,14 +199,32 @@ export function parseLogSets(draft: LogDraft): SetEntry[] {
     .filter((s) => s.reps > 0);
 }
 
-/** Edit-settings draft for one variant: its parameter rows, note and targets. */
+/** Edit-settings draft for one variant: its property rows, note, targets and the exercise's category. */
 export function buildEditDraft(ex: Exercise, key: string): EditDraft {
-  const settings = (ex.settings && ex.settings[key]) || {};
   return {
-    rows: Object.keys(settings).map((name) => ({ name, value: String(settings[name] ?? "") })),
+    rows: paramRows(ex.settings?.[key]),
     note: ex.note || "",
     targetSets: String(ex.targetSets || DEFAULT_TARGET_SETS),
     targetReps: String(ex.targetReps || DEFAULT_TARGET_REPS),
+    category: { choice: categoryOf(ex), custom: "" },
+  };
+}
+
+/**
+ * The exercise with the draft applied. Other variants' settings stay (also those
+ * of archived variants, for a later restore). The stored category is only
+ * replaced when the user picked another one, so opening and saving never
+ * rewrites «brust» to «Brust» behind their back.
+ */
+export function applyEditDraft(ex: Exercise, key: string, d: EditDraft, known: readonly string[]): Exercise {
+  const picked = categoryFromDraft(d.category, known);
+  return {
+    ...ex,
+    group: picked === categoryOf(ex) ? ex.group : picked,
+    note: d.note,
+    targetSets: parseTarget(d.targetSets, DEFAULT_TARGET_SETS),
+    targetReps: parseTarget(d.targetReps, DEFAULT_TARGET_REPS),
+    settings: { ...(ex.settings || {}), [key]: paramsToSettings(d.rows) },
   };
 }
 
@@ -122,17 +241,48 @@ export function slugify(s: string): string {
   );
 }
 
-export function newExerciseDraft(defaultGroup: string): NewExerciseDraft {
+export function newExerciseDraft(): NewExerciseDraft {
   return {
     name: "",
-    group: defaultGroup,
-    customGroup: "",
+    category: { choice: "", custom: "" },
     photo: null,
-    useVariants: false,
-    variantRows: [{ name: "" }, { name: "" }],
+    variantRows: [],
     targetSets: String(DEFAULT_TARGET_SETS),
     targetReps: String(DEFAULT_TARGET_REPS),
-    paramRows: [{ name: "", value: "" }],
+    paramRows: [],
     note: "",
+  };
+}
+
+/** Errors per variant row (same texts as on the Varianten screen), or null. Empty rows are left out on save. */
+export function newVariantRowErrors(rows: { name: string }[]): (string | null)[] {
+  const seen = new Set<string>();
+  return rows.map((r) => {
+    const lower = r.name.trim().toLowerCase();
+    if (!lower) return null;
+    if (lower === DEFAULT_VARIANT) return "Dieser Name ist reserviert.";
+    if (seen.has(lower)) return "Diese Variante gibt es schon.";
+    seen.add(lower);
+    return null;
+  });
+}
+
+/** The exercise to create. Every variant starts with the same settings. */
+export function buildNewExercise(d: NewExerciseDraft, id: string, variants: string[], known: readonly string[]): Exercise {
+  const params = paramsToSettings(d.paramRows);
+  const settings: Record<string, Record<string, string>> = {};
+  if (variants.length) variants.forEach((v) => (settings[v] = { ...params }));
+  else settings[DEFAULT_VARIANT] = params;
+  return {
+    id,
+    name: d.name.trim(),
+    group: categoryFromDraft(d.category, known),
+    photo: d.photo || null,
+    variants: variants.length ? variants : null,
+    targetSets: parseTarget(d.targetSets, DEFAULT_TARGET_SETS),
+    targetReps: parseTarget(d.targetReps, DEFAULT_TARGET_REPS),
+    settings,
+    note: d.note || "",
+    history: [],
   };
 }

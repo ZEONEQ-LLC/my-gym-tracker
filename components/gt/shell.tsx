@@ -94,8 +94,10 @@ export function ActionBar({ children }: { children: React.ReactNode }) {
 export const SheetInline = React.createContext(false);
 
 /** Sheet von unten; ab 720px ein Dialog in der Mitte. Escape und Tippen auf den Grund schliessen. */
-export function Sheet({ open, title, aside, onClose, children, actions }: {
+export function Sheet({ open, title, aside, onClose, children, actions, initialFocus = "panel" }: {
   open: boolean; title: string;
+  /** "field": der Fokus geht beim Öffnen ins erste Eingabefeld (Sheets zum Benennen), sonst auf das Panel. */
+  initialFocus?: "panel" | "field";
   /** Wert neben dem Titel, zum Beispiel das gewählte Gewicht. */
   aside?: React.ReactNode;
   onClose: () => void; children: React.ReactNode; actions?: React.ReactNode;
@@ -107,7 +109,8 @@ export function Sheet({ open, title, aside, onClose, children, actions }: {
   React.useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
-    ref.current?.focus({ preventScroll: true });
+    const field = initialFocus === "field" ? ref.current?.querySelector<HTMLElement>("input:not([type=hidden]),textarea") : null;
+    (field ?? ref.current)?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") close.current();
       if (e.key !== "Tab" || !ref.current) return;
@@ -119,6 +122,8 @@ export function Sheet({ open, title, aside, onClose, children, actions }: {
     };
     document.addEventListener("keydown", key);
     return () => { document.removeEventListener("keydown", key); before?.focus?.({ preventScroll: true }); };
+    // initialFocus only counts when the Sheet opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [close, open]);
   if (!open) return null;
   const sheet = (

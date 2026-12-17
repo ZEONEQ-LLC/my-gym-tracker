@@ -1,8 +1,6 @@
 "use client";
 
-import { useRef } from "react";
-import { CameraIcon, CheckIcon, CloseIcon } from "@/components/ui/icons";
-import { downscaleImage } from "@/lib/photo";
+import { CameraIcon, CheckIcon } from "@/components/ui/icons";
 
 /** Presentational thumbnail: photo or a dashed camera placeholder. */
 export function PhotoThumb({
@@ -53,65 +51,6 @@ export function PhotoThumb({
         >
           {progressBadge}
         </span>
-      ) : null}
-    </div>
-  );
-}
-
-/** Tappable photo tile with upload (camera on mobile) + remove. */
-export function PhotoUpload({
-  photo,
-  size,
-  radius,
-  onChange,
-  onRemove,
-}: {
-  photo: string | null;
-  size: number;
-  radius: number;
-  onChange: (dataUrl: string) => void;
-  onRemove: () => void;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    try {
-      const url = await downscaleImage(file);
-      onChange(url);
-    } catch {
-      // ignore non-images / decode errors
-    }
-  }
-
-  return (
-    <div className="relative" style={{ width: size, height: size }}>
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        className="block h-full w-full"
-        aria-label="Foto aufnehmen oder hochladen"
-      >
-        <PhotoThumb photo={photo} size={size} radius={radius} />
-      </button>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleFile}
-      />
-      {photo ? (
-        <button
-          type="button"
-          onClick={onRemove}
-          className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full border border-line bg-surface text-ink-2 shadow-sm"
-          aria-label="Foto entfernen"
-        >
-          <CloseIcon size={13} />
-        </button>
       ) : null}
     </div>
   );

@@ -1,8 +1,8 @@
 // Client-side photo handling — downscales to max 720px and stores as a
 // compressed JPEG data URL (~quality 0.82), matching the prototype. In a
 // future Supabase setup this would upload to storage and persist a hosted URL
-// instead; keep the call site (the PhotoUpload component) the only thing that
-// changes then.
+// instead; keep the call sites (PhotoField when creating, the Gerät screen)
+// the only things that change then.
 
 const MAX = 720;
 const QUALITY = 0.82;
