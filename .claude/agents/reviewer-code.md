@@ -10,7 +10,9 @@ Review `git diff main...HEAD` against `CLAUDE.md`. Look for correctness bugs and
 - derived state belongs in `lib/domain/selectors.ts`, components stay thin;
 - drafts are string-typed and parsed on save;
 - no `setState` initialisation in effects;
-- font sizes use `fs-*`, colours use the accent tokens;
+- colours only through the eight tokens in `app/tokens.css`, text on `accent` is `on-accent`, no hard-coded hex values;
+- text uses the text styles (`title`, `label`, `caption`, `num-*` …), no new `fs-*`;
+- screens are built from `components/gt` before own markup, and work in the light and the dark theme;
 - mutations go through the repository and return full `GymData`;
 - German UI strings.
 

@@ -1,0 +1,180 @@
+/*
+  Design-Tokens «Gym Tracker». Fünf Farben plus Schwarz und Weiss, zwei Themes.
+  Quelle: Design-System, tokens.json. Werte hier ändern, nie in den Komponenten.
+
+  Das Theme folgt dem Gerät, ohne Script. data-theme auf einem Element setzt es
+  für diesen Bereich fest: Kopfflächen und erledigte Platten sind immer "light".
+*/
+:root,
+[data-theme="light"] {
+  --accent: #f55300;
+  --stage: #85ced1;
+  --app: #f0f2f2;
+  --surface: #ffffff;
+  --ink: #000000;
+  --ink-2: #676d6d;
+  --line: #676d6d;
+  --on-accent: #000000;
+  --shadow-float: 0 18px 40px -18px #00000066;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --accent: #f55300;
+    --stage: #85ced1;
+    --app: #000000;
+    --surface: #1e2121;
+    --ink: #ffffff;
+    --ink-2: #f0f2f2;
+    --line: #676d6d;
+    --on-accent: #000000;
+    --shadow-float: 0 18px 40px -18px #000000;
+  }
+}
+
+[data-theme="dark"] {
+  --accent: #f55300;
+  --stage: #85ced1;
+  --app: #000000;
+  --surface: #1e2121;
+  --ink: #ffffff;
+  --ink-2: #f0f2f2;
+  --line: #676d6d;
+  --on-accent: #000000;
+  --shadow-float: 0 18px 40px -18px #000000;
+}
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-18: 72px;
+  --space-28: 112px;
+  --radius-plate: 8px;
+  --radius-sheet: 28px;
+  --radius-grip: 999px;
+  --touch-min: 48px;
+  --control-h: 56px;
+  --tabbar-h: 68px;
+  --column-max: 480px;
+  --landing-max: 1240px;
+  --bp-tablet: 720px;
+  --bp-desktop: 1080px;
+  --dur-press: 90ms;
+  --dur-snap: 220ms;
+  --dur-move: 360ms;
+  --dur-lift: 800ms;
+  --ease-snap: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --ease-lift: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-drop: cubic-bezier(0.6, 0, 0.9, 0.5);
+  --z-header: 10;
+  --z-tabbar: 20;
+  --z-sheet: 40;
+  --z-install: 50;
+  --font-display: var(--font-anybody), "Arial Black", system-ui, sans-serif;
+  --font-sans: var(--font-hanken), system-ui, -apple-system, sans-serif;
+}
+
+/* ---- Text-Stile. Grösse, Zeile und Schnitt gehören zusammen, darum Klassen statt einzelner Utilities. ---- */
+.display-2xl {
+  font-family: var(--font-display);
+  font-size: 124px;
+  line-height: 0.9;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.display-xl {
+  font-family: var(--font-display);
+  font-size: 80px;
+  line-height: 0.94;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.display-lg {
+  font-family: var(--font-display);
+  font-size: 52px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+.display-md {
+  font-family: var(--font-display);
+  font-size: 38px;
+  line-height: 1.04;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.screen-title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.12;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.num-xl {
+  font-family: var(--font-display);
+  font-size: 64px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.num-lg {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.num-md {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.1;
+  font-weight: 700;
+}
+.num-sm {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 650;
+}
+.lead {
+  font-family: var(--font-sans);
+  font-size: 21px;
+  line-height: 31px;
+  font-weight: 480;
+}
+.title {
+  font-family: var(--font-sans);
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.text {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 420;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 650;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 520;
+}
+.micro {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 17px;
+  font-weight: 620;
+}

@@ -6,13 +6,11 @@ import { useState } from "react";
 import { DeleteAccount } from "@/components/profile/delete-account";
 import { Passkeys } from "@/components/profile/passkeys";
 import { TextArea, TextField } from "@/components/ui/fields";
-import { CheckIcon } from "@/components/ui/icons";
 import { Card, SectionLabel } from "@/components/ui/primitives";
 import { CenteredNote, LoadError } from "@/components/ui/states";
 import { useGymData, usePasskeysAvailable, useReplaceAll, useUpdateProfile } from "@/lib/data/hooks";
 import { seedExercises } from "@/lib/domain/seed";
-import { AccentName, emptyData } from "@/lib/domain/types";
-import { ACCENTS, ACCENT_NAMES } from "@/lib/theme/accents";
+import { emptyData } from "@/lib/domain/types";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/lib/supabase/use-user";
 
@@ -51,7 +49,7 @@ export default function ProfilPage() {
     <div className="animate-in">
       <header className="pt-3.5 pb-3">
         <h1 className="fs-30 font-extrabold tracking-[-0.8px] text-ink">Profil</h1>
-        <div className="mt-0.5 fs-13 text-ink-2">Deine Angaben und das Erscheinungsbild.</div>
+        <div className="mt-0.5 fs-13 text-ink-2">Deine Angaben und dein Konto.</div>
       </header>
 
       <div className="flex flex-col gap-5">
@@ -77,19 +75,6 @@ export default function ProfilPage() {
             value={profile.warmup}
             onChange={(e) => updateProfile({ warmup: e.target.value })}
           />
-        </Field>
-
-        <Field label="Akzentfarbe">
-          <div className="flex gap-3">
-            {ACCENT_NAMES.map((name) => (
-              <AccentSwatch
-                key={name}
-                name={name}
-                active={profile.accent === name}
-                onSelect={() => updateProfile({ accent: name })}
-              />
-            ))}
-          </div>
         </Field>
 
         <Field label="Entwicklung">
@@ -154,29 +139,5 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <SectionLabel className="mb-2">{label}</SectionLabel>
       {children}
     </div>
-  );
-}
-
-function AccentSwatch({
-  name,
-  active,
-  onSelect,
-}: {
-  name: AccentName;
-  active: boolean;
-  onSelect: () => void;
-}) {
-  const { accent } = ACCENTS[name];
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className="flex h-11 w-11 items-center justify-center rounded-full text-white"
-      style={{ background: accent, outline: active ? `2px solid ${accent}` : "none", outlineOffset: 3 }}
-      aria-label={name}
-      aria-pressed={active}
-    >
-      {active ? <CheckIcon size={16} /> : null}
-    </button>
   );
 }
