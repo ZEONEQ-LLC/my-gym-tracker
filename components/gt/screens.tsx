@@ -13,12 +13,12 @@ import { AppIcon, PhoneFrame } from "./webapp";
 /* Übungen und Einstellungen aus lib/domain/seed.ts des Repos. Die Gewichte sind bewusst alltäglich. */
 const MAX = 45;
 const EX = [
-  { id: "beinpresse", group: "Beine & Rumpf", name: "Beinpresse", when: "vor 5 Tagen", kg: 45, best: 45, settings: [{ name: "Sitz", value: "3" }, { name: "Lehne", value: "4" }, { name: "Schulter", value: "2" }] },
-  { id: "legcurl", group: "Beine & Rumpf", name: "Leg curl / extension", when: "Offen: Leg extension", kg: 22.5, best: 25, settings: [{ name: "Sitz", value: "2" }, { name: "Winkel", value: "B" }], state: "partial" as const, progress: "1/2" },
-  { id: "hyper", group: "Beine & Rumpf", name: "Hyperextension", when: "Noch nicht trainiert", settings: [{ name: "Rolle", value: "4" }, { name: "Winkel", value: "C" }] },
-  { id: "latzug", group: "Oberkörper", name: "Latzug", when: "Heute erledigt", kg: 30, best: 30, settings: [{ name: "Polster", value: "4" }, { name: "Griff", value: "breit" }], state: "done" as const },
-  { id: "ruderzug", group: "Oberkörper", name: "Ruderzug / Brustpresse", when: "vor 3 Tagen", kg: 25, best: 30, settings: [{ name: "Beugung", value: "4" }, { name: "Lehne", value: "5" }] },
-  { id: "langhantel", group: "Oberkörper", name: "Langhantel Rack", when: "Noch nicht trainiert", settings: [] as Setting[] },
+  { id: "beinpresse", group: "Beine & Gesäss", name: "Beinpresse", when: "vor 5 Tagen", kg: 45, best: 45, settings: [{ name: "Sitz", value: "3" }, { name: "Lehne", value: "4" }, { name: "Schulter", value: "2" }] },
+  { id: "legcurl", group: "Beine & Gesäss", name: "Leg curl / extension", when: "Offen: Leg extension", kg: 22.5, best: 25, settings: [{ name: "Sitz", value: "2" }, { name: "Winkel", value: "B" }], state: "partial" as const, progress: "1/2" },
+  { id: "hyper", group: "Rücken", name: "Hyperextension", when: "Noch nicht trainiert", settings: [{ name: "Rolle", value: "4" }, { name: "Winkel", value: "C" }] },
+  { id: "latzug", group: "Rücken", name: "Latzug", when: "Heute erledigt", kg: 30, best: 30, settings: [{ name: "Polster", value: "4" }, { name: "Griff", value: "breit" }], state: "done" as const },
+  { id: "ruderzug", group: "Rücken", name: "Ruderzug / Brustpresse", when: "vor 3 Tagen", kg: 25, best: 30, settings: [{ name: "Beugung", value: "4" }, { name: "Lehne", value: "5" }] },
+  { id: "langhantel", group: "Ganzkörper", name: "Langhantel Rack", when: "Noch nicht trainiert", settings: [] as Setting[] },
 ];
 const BEIN: Setting[] = [{ name: "Sitz", value: "3" }, { name: "Rückenlehne", value: "4" }, { name: "Schulter", value: "2" }, { name: "Platte Fuss", value: "Mitte" }];
 
@@ -49,7 +49,7 @@ export function ScreenDetail({ onBack, cta = true, photo }: { photo?: string; on
     <div className="gt-screen gt-screen--pushed">
       <ScreenHeader title="Beinpresse" reveal onBack={onBack} action={<IconButton icon="einstellungen" label="Einstellungen bearbeiten" tone="fill" />} />
       <ScreenTop joined>
-        <div className="gt-detail__id"><div><p className="label">Beine & Rumpf</p><h1 className="screen-title">Beinpresse</h1></div><PhotoSlot src={photo} size={64} onPick={() => {}} /></div>
+        <div className="gt-detail__id"><div><p className="label">Beine & Gesäss</p><h1 className="screen-title">Beinpresse</h1></div><PhotoSlot src={photo} size={64} onPick={() => {}} /></div>
         <div><SettingsPlate settings={BEIN} /><LastSession when="vor 5 Tagen" max={MAX} sets={[{ reps: 12, weight: 35 }, { reps: 10, weight: 40 }, { reps: 8, weight: 45 }]} /></div>
       </ScreenTop>
       <p className="text gt-detail__note">Fersen flach lassen, Knie nicht ganz durchstrecken.</p>

@@ -5,6 +5,7 @@
 
 import { fmtBarLabel, fmtDate, fmtDateLong, fmtDay, fmtMon, fmtMonLong, fmtRel, isoOf, parseD, todayISO, weekStart } from "./date";
 import { AVATARS, type AvatarKey, isAvatarKey } from "./avatars";
+import { categoryOf, groupOrder } from "./categories";
 import { DEFAULT_VARIANT, Exercise, GymData, HistoryEntry, Profile, SetEntry } from "./types";
 
 const ACCENT = "var(--accent, #117a57)";
@@ -19,15 +20,6 @@ export function repsText(sets: SetEntry[]): string {
   const n = sets.length;
   const reps = sets.map((s) => s.reps).join("·");
   return (n === 1 ? "1 Satz" : n + " Sätze") + " · " + reps + " Wdh";
-}
-
-/** Stable category order: the two base groups first, then any custom groups. */
-export function groupOrder(exercises: Exercise[]): string[] {
-  const order = ["Beine & Rumpf", "Oberkörper"];
-  exercises.forEach((d) => {
-    if (d.group && !order.includes(d.group)) order.push(d.group);
-  });
-  return order;
 }
 
 // ---------- archive ----------
@@ -60,7 +52,7 @@ export function vmArchive(data: GymData): ArchivedCardVM[] {
       return {
         id: d.id,
         name: d.name,
-        group: d.group,
+        group: categoryOf(d),
         photo: d.photo || null,
         sub: n === 0 ? "Keine Trainings" : n === 1 ? "1 Training" : n + " Trainings",
       };
@@ -97,7 +89,7 @@ export function vmGroups(data: GymData, search: string): ListGroupVM[] {
   const active = activeExercises(data);
   for (const g of groupOrder(active)) {
     const items = active
-      .filter((d) => d.group === g && (!q || d.name.toLowerCase().includes(q)))
+      .filter((d) => categoryOf(d) === g && (!q || d.name.toLowerCase().includes(q)))
       .map((d) => listCard(d, today));
     if (items.length) res.push({ name: g, items });
   }
@@ -270,7 +262,7 @@ export function vmDetail(ex: Exercise, key: string): DetailVM {
   const d = progressDelta(chron);
 
   return {
-    group: ex.group,
+    group: categoryOf(ex),
     name: ex.name,
     photo: ex.photo || null,
     hasVariants: !!ex.variants?.length,
