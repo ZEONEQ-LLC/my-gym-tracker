@@ -104,6 +104,11 @@ export function vmGroups(data: GymData, search: string): ListGroupVM[] {
   return res;
 }
 
+/** The first exercise as the list shows it (order of groups, then of exercises), or null. */
+export function firstListedId(data: GymData): string | null {
+  return vmGroups(data, "")[0]?.items[0]?.id ?? null;
+}
+
 function listCard(d: Exercise, today: string): ListCardVM {
   const p = progressToday(d, today);
   const state = p.complete ? "done" : p.done > 0 ? "partial" : "open";

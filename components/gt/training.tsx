@@ -12,7 +12,7 @@ export type SetEntry = { reps: number; weight: number };
  * Übung als Platte im Stapel. Links öffnen, rechts direkt eintragen.
  * Offen ist ein Loch, erledigt steckt der Pin und die Platte ist gehoben (Aqua).
  */
-export function ExerciseCard({ name, when, kg, max, photo, settings, state = "open", progress, href, logHref, onOpen, onLog, selected }: {
+export function ExerciseCard({ name, when, kg, max, photo, settings, state = "open", progress, href, logHref, onOpen, onLog, selected, current }: {
   name: string;
   /** Wann zuletzt: «vor 5 Tagen», «Heute erledigt», «Noch nicht trainiert». */
   when: string;
@@ -32,11 +32,14 @@ export function ExerciseCard({ name, when, kg, max, photo, settings, state = "op
   logHref?: string;
   onOpen?: () => void;
   onLog?: () => void;
+  /** Schwarzer Ring: diese Übung steht ab 1080px rechts daneben. */
   selected?: boolean;
+  /** Die Adresse zeigt diese Übung (aria-current). */
+  current?: boolean;
 }) {
   return (
     <article className={cx("gt-ex", `gt-ex--${state}`, selected && "is-selected")} data-theme={state === "done" ? "light" : undefined}>
-      <Press className="gt-ex__open" href={href} onClick={onOpen}>
+      <Press className="gt-ex__open" href={href} onClick={onOpen} aria-current={current ? "true" : undefined}>
         {photo ? <PhotoSlot src={photo} size={56} /> : null}
         <span className="gt-ex__text">
           <span className="gt-ex__name">{name}</span>

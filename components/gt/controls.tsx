@@ -32,7 +32,7 @@ export function Anchor(props: React.AnchorHTMLAttributes<HTMLAnchorElement> & { 
 /** Mit `href` ein Link, sonst eine Taste. */
 export function Press({ href, onClick, ...rest }: {
   href?: string; onClick?: () => void; className?: string; children: React.ReactNode;
-  "aria-label"?: string; "aria-current"?: "page";
+  "aria-label"?: string; "aria-current"?: "page" | "true";
 }) {
   return href ? <Anchor href={href} {...rest} /> : <button type="button" onClick={onClick} {...rest} />;
 }

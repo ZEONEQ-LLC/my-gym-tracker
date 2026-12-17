@@ -140,6 +140,7 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 /* ---- Training ---- */
 .gt-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; } .gt-list > .gt-btn { margin-top: 9px; }
 .gt-ex { position: relative; display: flex; align-items: stretch; background: var(--surface); border-radius: var(--radius-plate); color: var(--ink); min-height: 88px; }
+.gt-ex.is-selected .gt-ex__open:focus-visible { outline-offset: 5px; } /* Fokus als zweiter Ring ausserhalb des Auswahlrings. */
 .gt-ex.is-selected::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-plate); box-shadow: inset 0 0 0 3px var(--ink); pointer-events: none; }
 .gt-ex :is(.gt-ex__open, .gt-ex__log) { border: 0; background: none; color: inherit; cursor: pointer; text-align: left; border-radius: var(--radius-plate); }
 .gt-ex__open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 0 12px 16px; }
@@ -259,10 +260,10 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-empty { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 36px 24px; border-radius: var(--radius-plate); border: 2px dashed var(--line); color: var(--ink); } .gt-empty .text { color: var(--ink-2); max-width: 34ch; } .gt-empty .gt-btn { margin-top: 12px; }
 .gt-empty--inline { padding: 20px; } /* Auf Aqua hält Grau keine 3:1: Rand und Text in ink. */ .gt-top .gt-empty { border-color: var(--ink); } .gt-top .gt-empty .text { color: var(--ink); } .gt-empty__holes { display: flex; gap: 12px; margin-bottom: 12px; } .gt-empty__holes i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--line); }
 
-.gt-app { --safe-t: env(safe-area-inset-top, 0px); container-type: inline-size; background: var(--app); color: var(--ink); min-height: 100%; }
+.gt-app { --safe-t: env(safe-area-inset-top, 0px); container: gt-app / inline-size; background: var(--app); color: var(--ink); min-height: 100%; }
 /* sticky statt fixed: Ein Container macht auf älteren Safari-Versionen seine fixed-Kinder von sich abhängig. */
 .gt-app__grid { min-height: 100dvh; display: flex; flex-direction: column; } .gt-app__main { flex: 1; } .gt-app__grid > .gt-tabs { order: 2; align-self: center; position: sticky; bottom: calc(14px + env(safe-area-inset-bottom)); margin-bottom: calc(14px + env(safe-area-inset-bottom)); width: min(calc(100% - 32px), 400px); }
-.gt-app__main { width: 100%; max-width: var(--column-max); margin: 0 auto; padding-bottom: 12px; } .gt-app__detail { display: none; }
+.gt-app__main { width: 100%; max-width: var(--column-max); margin: 0 auto; padding-bottom: 12px; } .gt-app__detail { display: none; container: detail / inline-size; }
 .gt-screen { display: flex; flex-direction: column; gap: 22px; padding: calc(18px + var(--safe-t, 0px)) var(--gutter, var(--space-5)) 24px; background: var(--app); color: var(--ink); min-height: 100%; }
 .gt-screen--pushed { padding-top: 0; padding-bottom: 0; } .gt-screen__top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; } .gt-screen__h { margin-bottom: 10px; }
 /* Geöffneter Screen als eigene Seite: Kopf und Fuss gehen über die ganze Breite, der Inhalt bleibt eine Spalte. */
@@ -302,9 +303,27 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 @container (min-width: 720px) {
   .gt-app__grid { display: grid; grid-template-columns: 120px minmax(0, 1fr); } .gt-app__grid > .gt-tabs { order: 0; top: 24px; bottom: auto; margin: 24px 0 0 16px; align-self: start; grid-template-columns: 1fr; grid-auto-rows: 76px; width: 88px; height: auto; border-radius: 44px; box-shadow: none; }
   .gt-app__grid > .gt-tabs .gt-tabs__pin { bottom: auto; right: 6px; width: auto; height: 76px; border-radius: 38px; transform: translateY(calc(var(--i) * 100%)); } .gt-app__grid > .gt-tabs .gt-tab { border-radius: 38px; }
-  .gt-app__main { max-width: none; width: 100%; padding-bottom: 24px; } .gt-app__main .gt-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); } .gt-app__main .gt-field--search { max-width: 640px; }
+  .gt-app__main { max-width: none; width: 100%; padding-bottom: 24px; } .gt-app__main .gt-field--search { max-width: 640px; }
 }
-@container (min-width: 1080px) { .gt-app__grid[data-detail] { grid-template-columns: 120px minmax(0, 5fr) minmax(0, 6fr); } .gt-app__grid[data-detail] .gt-app__detail { display: block; border-left: 3px solid var(--app); } .gt-app__grid[data-detail] .gt-app__main .gt-list { grid-template-columns: 1fr; } .gt-app__detail .gt-head > .gt-iconbtn { visibility: hidden; } }
+/* Liste bleibt ein Stapel (keine Kacheln nebeneinander) und hält eine Spalte, auch der Kopf mit «+». */
+@container gt-app (min-width: 720px) {
+  :where(.gt-app__main > .gt-screen) > :not(.gt-top), .gt-app__main .gt-top > * { width: 100%; max-width: 640px; }
+}
+/* Ohne Spalte daneben (720–1080px, ab 1080px beim leeren Konto) steht die Liste in der Mitte, wie Verlauf. */
+@container gt-app (min-width: 720px) and (max-width: 1079.98px) { .gt-app__main > .gt-screen > :not(.gt-top), .gt-app__main .gt-top > * { margin-inline: auto; } }
+@container gt-app (min-width: 1080px) { .gt-app__grid:not([data-detail]) > .gt-app__main > .gt-screen > :not(.gt-top), .gt-app__grid:not([data-detail]) > .gt-app__main .gt-top > * { margin-inline: auto; } }
+/* Geöffneter /uebung-Screen unter 1080px: deckt Liste und Navigation zu, wie ein eigener Screen. */
+@container gt-app (max-width: 1079.98px) {
+  .gt-app__grid[data-open] { grid-template-columns: minmax(0, 1fr); } .gt-app__grid[data-open] > :is(.gt-tabs, .gt-app__main) { display: none; }
+  .gt-app__grid[data-open] > .gt-app__detail { display: block; flex: 1; } .gt-app__main .gt-ex.is-selected::after { display: none; }
+}
+/* Ab 1080px: Liste und Gerät nebeneinander (Bild 08). Die Spalte rechts scrollt für sich. */
+@container gt-app (min-width: 1080px) {
+  .gt-app__grid[data-detail] { grid-template-columns: 120px clamp(400px, 42cqw, 560px) minmax(0, 1fr); }
+  .gt-app__grid[data-detail] > .gt-app__detail { display: block; position: sticky; top: 0; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; border-left: 3px solid var(--app); }
+  .gt-app__detail .gt-screen--root > .gt-head > .gt-iconbtn:first-child { visibility: hidden; }
+  .gt-app__grid[data-detail] > .gt-app__detail .gt-screen--page { --gutter: max(var(--space-5), calc(50cqw - 380px)); }
+}
 
 /* ---- WebApp ---- */
 .gt-appicon { display: block; flex: none; } .gt-appicon__bg { fill: var(--stage); } .gt-appicon__bar { stroke: var(--on-accent); } .gt-appicon__pin { stroke: var(--accent); }

@@ -2,8 +2,10 @@
 
 // Gerät ablesen: you stand at the machine, phone at arm's length, and read the
 // settings and the last weight. Everything else (bars, history) is below.
+// Used by the route /uebung/[id] and, from 1080px, as the preview of the first
+// exercise next to the list on / (see app/(shell)/layout.tsx).
 
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { Button, ChoiceChips, IconButton, SegmentedControl } from "@/components/gt/controls";
 import { DeltaChip, ProgressBars } from "@/components/gt/history";
@@ -18,9 +20,8 @@ import { keyFor } from "@/lib/domain/drafts";
 import { isArchived, vmDetail } from "@/lib/domain/selectors";
 import { downscaleImage } from "@/lib/photo";
 
-export default function ExerciseDetailPage() {
+export function ExerciseDetail({ id }: { id: string }) {
   const router = useRouter();
-  const { id } = useParams<{ id: string }>();
   const { data, isPending, isError, isFetching, refetch } = useGymData();
   const upsertExercise = useUpsertExercise();
   const setArchived = useSetExerciseArchived();
@@ -40,7 +41,7 @@ export default function ExerciseDetailPage() {
 
   if (isPending || isError || !exercise || !vm) {
     return (
-      <Screen>
+      <Screen root>
         <ScreenHeader />
         {isPending ? (
           <CenteredNote>Lädt …</CenteredNote>
@@ -108,7 +109,7 @@ export default function ExerciseDetailPage() {
   const Variants = vm.variants.length > 3 ? ChoiceChips : SegmentedControl;
 
   return (
-    <Screen>
+    <Screen root>
       <ScreenHeader
         title={vm.name}
         reveal

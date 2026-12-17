@@ -61,12 +61,20 @@ export function ScreenHeader({ title, subtitle, onBack, backLabel = "Zurück", a
   const past = !reveal || scrolled;
   React.useEffect(() => {
     if (!reveal) return;
-    const own = ref.current?.parentElement;
-    const sp = own && /auto|scroll/.test(getComputedStyle(own).overflowY) ? own : scrollParent(ref.current);
+    // What scrolls depends on the width (the detail column from 1080px, else the
+    // window), so look it up again when the width crosses that line.
+    let sp: HTMLElement | Window = window;
     const on = () => setScrolled((sp instanceof HTMLElement ? sp.scrollTop : window.scrollY) > 72);
-    const first = requestAnimationFrame(on);
-    sp.addEventListener("scroll", on, { passive: true });
-    return () => { cancelAnimationFrame(first); sp.removeEventListener("scroll", on); };
+    const attach = () => {
+      sp.removeEventListener("scroll", on);
+      const own = ref.current?.parentElement;
+      sp = own && /auto|scroll/.test(getComputedStyle(own).overflowY) ? own : scrollParent(ref.current);
+      sp.addEventListener("scroll", on, { passive: true });
+      on();
+    };
+    const first = requestAnimationFrame(attach);
+    window.addEventListener("resize", attach);
+    return () => { cancelAnimationFrame(first); window.removeEventListener("resize", attach); sp.removeEventListener("scroll", on); };
   }, [reveal]);
   return (
     <header ref={ref} className="gt-head" data-theme="light">
@@ -149,13 +157,24 @@ export function EmptyState({ title, children, action, onAction }: { title: strin
   );
 }
 
-/** Rahmen der App: Navigation, Liste, ab 1080px daneben das Detail. */
-export function AppShell({ tab, onTab, tabs, children, detail }: { tab: string; onTab?: (id: string) => void; tabs?: Tab[]; children: React.ReactNode; detail?: React.ReactNode }) {
+/**
+ * Rahmen der App: Navigation, Liste, ab 1080px daneben das Detail. Mit detailOpen ist das Detail der geöffnete Screen:
+ * unter 1080px deckt es Liste und Navigation zu, ab 1080px steht es neben der Liste. Ohne detailOpen zeigt die Spalte
+ * ab 1080px eine Vorschau. Allein CSS entscheidet über die Breite, darum gibt es kein Springen beim Laden.
+ */
+export function AppShell({ tab, onTab, tabs, children, detail, detailOpen, detailKey }: {
+  tab: string; onTab?: (id: string) => void; tabs?: Tab[]; children: React.ReactNode; detail?: React.ReactNode;
+  detailOpen?: boolean;
+  /** Wechselt der Schlüssel, beginnt die Spalte wieder oben (zum Beispiel der Pfad). */
+  detailKey?: string;
+}) {
+  const col = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => { col.current?.scrollTo(0, 0); }, [detailKey]);
   return (
-    <div className="gt-app"><div className="gt-app__grid" data-detail={detail ? true : undefined}>
+    <div className="gt-app"><div className="gt-app__grid" data-detail={detail ? true : undefined} data-open={detailOpen || undefined}>
       <TabBar tabs={tabs} value={tab} onChange={onTab} />
-      <main className="gt-app__main">{children}</main>
-      {detail ? <aside className="gt-app__detail">{detail}</aside> : null}
+      <div className="gt-app__main" role={detailOpen ? undefined : "main"}>{children}</div>
+      {detail ? <div ref={col} className="gt-app__detail" role={detailOpen ? "main" : "complementary"} aria-label={detailOpen ? undefined : "Vorschau"}>{detail}</div> : null}
     </div></div>
   );
 }
