@@ -3,7 +3,6 @@
 // Profil (design v2, Paket 6): e-mail in the Aqua top, the fields that save
 // while typing, passkeys, the account. «Entwicklung» only exists in development.
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Anchor, Button } from "@/components/gt/controls";
 import { Notice, ScreenTop } from "@/components/gt/shell";
@@ -16,10 +15,10 @@ import { ProfileFields } from "@/components/profile/profile-fields";
 import { CenteredNote, LoadError } from "@/components/ui/states";
 import { useGymData, usePasskeysAvailable } from "@/lib/data/hooks";
 import { createClient } from "@/lib/supabase/client";
+import { reloadTo } from "@/lib/supabase/reload-to";
 import { useAuth } from "@/lib/supabase/use-user";
 
 export default function ProfilPage() {
-  const router = useRouter();
   const { user } = useAuth();
   const { data, isPending, isError, isFetching, refetch } = useGymData();
   const passkeysAvailable = usePasskeysAvailable();
@@ -37,8 +36,7 @@ export default function ProfilPage() {
       setSignOutFailed(true);
       return;
     }
-    router.replace("/login");
-    router.refresh();
+    reloadTo("/login");
   }
 
   return (

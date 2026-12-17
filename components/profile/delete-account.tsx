@@ -4,16 +4,15 @@
 // The word guards against an accidental tap; it is not a security check (any
 // valid session may delete its own account, see the migration).
 
-import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Button, TextField } from "@/components/gt/controls";
 import { Notice, Sheet } from "@/components/gt/shell";
 import { useDeleteAccount } from "@/lib/data/hooks";
+import { reloadTo } from "@/lib/supabase/reload-to";
 
 const CONFIRM_WORD = "LÖSCHEN";
 
 export function DeleteAccount() {
-  const router = useRouter();
   const deleteAccount = useDeleteAccount();
   const formId = useId();
   const [open, setOpen] = useState(false);
@@ -44,8 +43,7 @@ export function DeleteAccount() {
     setError(null);
     try {
       await deleteAccount();
-      router.replace("/login");
-      router.refresh();
+      reloadTo("/login");
     } catch (e) {
       setBusy(false);
       // A missing migration has its own text; anything else is the connection.

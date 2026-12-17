@@ -56,7 +56,7 @@ export function ScreenHeader({ title, subtitle, onBack, backLabel = "Zurück", a
   /** Titel erst zeigen, wenn der grosse Titel darunter weggescrollt ist. */
   reveal?: boolean;
 }) {
-  const ref = React.useRef<HTMLElement>(null);
+  const ref = React.useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = React.useState(false);
   const past = !reveal || scrolled;
   React.useEffect(() => {
@@ -77,11 +77,13 @@ export function ScreenHeader({ title, subtitle, onBack, backLabel = "Zurück", a
     return () => { cancelAnimationFrame(first); window.removeEventListener("resize", attach); sp.removeEventListener("scroll", on); };
   }, [reveal]);
   return (
-    <header ref={ref} className="gt-head" data-theme="light">
+    // Kein <header>: in der Detailspalte wäre es ein Banner innerhalb einer Landmarke.
+    <div ref={ref} className="gt-head" data-theme="light">
       <IconButton icon="zurueck" label={backLabel} tone="fill" onClick={onBack} />
-      <div className="gt-head__title" data-past={past || undefined} aria-hidden={!past || undefined}>{title ? <span className="label">{title}</span> : null}{subtitle ? <span className="micro">{subtitle}</span> : null}</div>
+      {/* Ohne reveal ist der Titel hier die Überschrift des Screens, mit reveal steht das h1 darunter. */}
+      <div className="gt-head__title" data-past={past || undefined} aria-hidden={!past || undefined}>{title ? (reveal ? <span className="label">{title}</span> : <h1 className="label">{title}</h1>) : null}{subtitle ? <span className="micro">{subtitle}</span> : null}</div>
       <div className="gt-head__action">{action}</div>
-    </header>
+    </div>
   );
 }
 
@@ -181,7 +183,7 @@ export function AppShell({ tab, onTab, tabs, children, detail, detailOpen, detai
   return (
     <div className="gt-app"><div className="gt-app__grid" data-detail={detail ? true : undefined} data-open={detailOpen || undefined}>
       <TabBar tabs={tabs} value={tab} onChange={onTab} />
-      <div className="gt-app__main" role={detailOpen ? undefined : "main"}>{children}</div>
+      <div className="gt-app__main" role={detailOpen ? "region" : "main"} aria-label={detailOpen ? "Liste" : undefined}>{children}</div>
       {detail ? <div ref={col} className="gt-app__detail" role={detailOpen ? "main" : "complementary"} aria-label={detailOpen ? undefined : "Vorschau"}>{detail}</div> : null}
     </div></div>
   );

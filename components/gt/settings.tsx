@@ -38,6 +38,7 @@ export function SettingRail({ name, positions, value, onChange, onEdit }: {
         onKeyDown={(e) => {
           const d = ({ ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 } as Record<string, number>)[e.key];
           if (d) { e.preventDefault(); set(i + d); }
+          else if (e.key === "Home" || e.key === "End") { e.preventDefault(); set(e.key === "Home" ? 0 : positions.length - 1); }
         }}
       >
         {positions.map((p) => <span key={p} className="gt-hole" aria-hidden />)}
