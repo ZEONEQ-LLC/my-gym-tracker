@@ -61,6 +61,8 @@ body {
 body {
   background: var(--app);
   color: var(--ink);
+  /* No pull-to-refresh or bounce of the whole page in the installed app. */
+  overscroll-behavior-y: contain;
   font-family: var(--font-sans);
   /* fill the device viewport, including iOS dynamic toolbars */
   min-height: 100dvh;

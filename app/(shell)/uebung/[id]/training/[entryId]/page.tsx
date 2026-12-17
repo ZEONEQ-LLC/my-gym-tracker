@@ -10,7 +10,7 @@ import { Button } from "@/components/gt/controls";
 import { StatRow } from "@/components/gt/history";
 import { Notice, ScreenTop, Sheet } from "@/components/gt/shell";
 import { LoadNumber } from "@/components/gt/stack";
-import { Screen, ScreenHeader } from "@/components/ui/screen";
+import { Screen, ScreenHeader, useBack } from "@/components/ui/screen";
 import { CenteredNote, LoadError } from "@/components/ui/states";
 import { StickyCta } from "@/components/ui/sticky-cta";
 import { useDeleteHistoryEntry, useGymData } from "@/lib/data/hooks";
@@ -26,6 +26,7 @@ function setsGoneText(n: number): string {
 
 export default function TrainingDetailPage() {
   const router = useRouter();
+  const back = useBack();
   const { id, entryId } = useParams<{ id: string; entryId: string }>();
   const { data, isPending, isError, isFetching, refetch } = useGymData();
   const deleteEntry = useDeleteHistoryEntry();
@@ -56,7 +57,7 @@ export default function TrainingDetailPage() {
     setError(false);
     try {
       await deleteEntry(id, entryId);
-      router.back();
+      back();
     } catch {
       setDeleting(false);
       setError(true);

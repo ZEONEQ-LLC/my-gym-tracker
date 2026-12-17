@@ -10,6 +10,7 @@ import { Button, IconButton, TextField } from "@/components/gt/controls";
 import { Avatar } from "@/components/gt/avatar";
 import { EmptyState, ScreenTop } from "@/components/gt/shell";
 import { ExerciseCard } from "@/components/gt/training";
+import { InstallHint } from "@/components/layout/install-hint";
 import { CenteredNote, LoadError } from "@/components/ui/states";
 import { useGymData } from "@/lib/data/hooks";
 import { activeExercises, firstListedId, vmAvatar, vmGroups } from "@/lib/domain/selectors";
@@ -47,6 +48,8 @@ export function ExerciseList({ preview }: { preview?: boolean }) {
           />
         ) : null}
       </ScreenTop>
+
+      <InstallHint hasExercises={hasExercises} />
 
       {isPending ? (
         <CenteredNote>Lädt …</CenteredNote>

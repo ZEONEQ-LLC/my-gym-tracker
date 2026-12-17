@@ -4,10 +4,10 @@
 // the entry. Switching the variant only re-files the session; it keeps the
 // entered sets (unlike logging, where it re-prefills from that variant).
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useState } from "react";
 import { SessionScreen } from "@/components/exercise/session-fields";
-import { Screen, ScreenHeader } from "@/components/ui/screen";
+import { Screen, ScreenHeader, useBack } from "@/components/ui/screen";
 import { CenteredNote, LoadError } from "@/components/ui/states";
 import { useGymData, useUpdateHistoryEntry } from "@/lib/data/hooks";
 import { buildEntryDraft, keyFor, logHasValidSet, parseLogSets, type LogDraft } from "@/lib/domain/drafts";
@@ -38,7 +38,7 @@ export default function EditTrainingPage() {
 }
 
 function EditTrainingForm({ exercise, entry }: { exercise: Exercise; entry: HistoryEntry }) {
-  const router = useRouter();
+  const back = useBack();
   const updateEntry = useUpdateHistoryEntry();
   // Archived variants stay selectable for their own trainings (see variantOptionsForEntry).
   const variantOptions = variantOptionsForEntry(exercise, entry.variant);
@@ -65,7 +65,7 @@ function EditTrainingForm({ exercise, entry }: { exercise: Exercise; entry: Hist
         sets,
         note: draft.note,
       });
-      router.back();
+      back();
     } catch {
       setSaving(false);
       setFailed(true);

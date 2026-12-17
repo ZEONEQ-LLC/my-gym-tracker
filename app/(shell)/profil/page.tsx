@@ -9,6 +9,7 @@ import { Anchor, Button } from "@/components/gt/controls";
 import { Notice, ScreenTop } from "@/components/gt/shell";
 import { AvatarChoice } from "@/components/profile/avatar-choice";
 import { DeleteAccount } from "@/components/profile/delete-account";
+import { InstallSection } from "@/components/layout/install-hint";
 import { DevTools } from "@/components/profile/dev-tools";
 import { Passkeys } from "@/components/profile/passkeys";
 import { ProfileFields } from "@/components/profile/profile-fields";
@@ -55,6 +56,8 @@ export default function ProfilPage() {
       )}
 
       {passkeysAvailable ? <Passkeys /> : null}
+
+      <InstallSection />
 
       <section className="gt-profile__section">
         <h2 className="label gt-dim">Konto</h2>

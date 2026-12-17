@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { QueryProvider } from "@/lib/data/query-provider";
 import { GtProvider } from "@/components/gt/provider";
+import { InstallListener } from "@/components/layout/install-hint";
 import { AuthProvider } from "@/lib/supabase/use-user";
 
 // Variable fonts, self-hosted (SIL Open Font License, see app/fonts/). The
@@ -25,6 +26,9 @@ const hanken = localFont({
 export const metadata: Metadata = {
   title: "Gym Tracker",
   description: "Trainings-Protokoll – Übungen, Einstellungen und Verlauf.",
+  // iPhone: full screen from the home screen. The goal is an aqua status bar with
+  // black text; whether iOS shows it so only a real iPhone tells (Paket 9).
+  appleWebApp: { capable: true, title: "Gym Tracker", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -41,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthProvider>
           <QueryProvider>
             <GtProvider>{children}</GtProvider>
+            <InstallListener />
           </QueryProvider>
         </AuthProvider>
       </body>
