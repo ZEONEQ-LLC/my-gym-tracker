@@ -274,7 +274,7 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 /* Profil: eine Spalte, auch auf breiten Schirmen. Die Statuszeile hält ihren Platz, damit beim Sichern nichts springt. */
 .gt-profile > :not(.gt-top) { width: 100%; max-width: 560px; }
 .gt-profile__mail { overflow-wrap: anywhere; }
-.gt-profile__state { min-height: 1lh; margin: -12px 0 -8px; }
+.gt-profile__state { min-height: 1.4em; min-height: 1lh; margin: -12px 0 -8px; }
 .gt-profile__section, .gt-profile__card, .gt-profile__sheet { display: grid; gap: 14px; } .gt-profile__card { gap: 16px; }
 .gt-profile__keys > li { min-height: 64px; padding: 6px 0; } .gt-profile__keys > li + li { border-top: 2px solid var(--app); }
 .gt-profile__key { min-width: 0; overflow-wrap: anywhere; }

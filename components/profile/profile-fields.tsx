@@ -49,6 +49,8 @@ export function ProfileFields({ profile }: { profile: Profile }) {
     } catch {
       running.current = false;
       setState("failed");
+      // Text typed while this save ran gets its own attempt after the pause.
+      if (!same(latest.current, next)) timer.current = setTimeout(() => void save(), SAVE_DELAY_MS);
     }
   }
 
@@ -60,15 +62,15 @@ export function ProfileFields({ profile }: { profile: Profile }) {
     timer.current = setTimeout(() => void save(), SAVE_DELAY_MS);
   }
 
-  // Leaving the screen within the pause still saves the last keystrokes.
+  // Leaving the screen with unsaved text (within the pause, or after a failed
+  // save) still sends it once.
   const flush = useRef(save);
   useEffect(() => {
     flush.current = save;
   });
   useEffect(() => {
-    const t = timer;
     return () => {
-      if (t.current) void flush.current();
+      if (!same(latest.current, saved.current)) void flush.current();
     };
   }, []);
 

@@ -123,15 +123,15 @@ export function Passkeys() {
         }
       >
         <div className="gt-profile__sheet">
-        {removeFailed ? (
-          <Notice kind="error" title="Entfernen hat nicht geklappt">
-            Der Passkey ist noch da. Prüfe die Verbindung und versuche es nochmals.
-          </Notice>
-        ) : (
-          <p className="text">
-            {`Mit «${asking?.name ?? ""}» kannst du dich danach nicht mehr anmelden. Auf dem Gerät bleibt der Passkey gespeichert, bis du ihn dort in den Passwort-Einstellungen löschst.`}
-          </p>
-        )}
+          {removeFailed ? (
+            <Notice kind="error" title="Entfernen hat nicht geklappt">
+              Der Passkey ist noch da. Prüfe die Verbindung und versuche es nochmals.
+            </Notice>
+          ) : (
+            <p className="text">
+              {`Mit «${asking?.name ?? ""}» kannst du dich danach nicht mehr anmelden. Auf dem Gerät bleibt der Passkey gespeichert, bis du ihn dort in den Passwort-Einstellungen löschst.`}
+            </p>
+          )}
         </div>
       </Sheet>
     </section>

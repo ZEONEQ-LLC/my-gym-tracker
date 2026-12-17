@@ -75,34 +75,34 @@ export function DeleteAccount() {
         }
       >
         <div className="gt-profile__sheet">
-        <p className="text">
-          Alle Übungen, Trainings und dein Profil werden sofort gelöscht. Das lässt sich nicht rückgängig machen.
-        </p>
-        <form
-          id={formId}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run();
-          }}
-        >
-          <TextField
-            label={`Tippe ${CONFIRM_WORD} zur Bestätigung`}
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            value={word}
-            error={wrongWord ? `Tippe ${CONFIRM_WORD}, so wie es hier steht.` : undefined}
-            onChange={(e) => {
-              setWord(e.target.value);
-              setWrongWord(false);
+          <p className="text">
+            Alle Übungen, Trainings und dein Profil werden sofort gelöscht. Das lässt sich nicht rückgängig machen.
+          </p>
+          <form
+            id={formId}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run();
             }}
-          />
-        </form>
-        {error ? (
-          <Notice kind="error" title="Konto nicht gelöscht">
-            {error}
-          </Notice>
-        ) : null}
+          >
+            <TextField
+              label={`Tippe ${CONFIRM_WORD} zur Bestätigung`}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              value={word}
+              error={wrongWord ? `Tippe ${CONFIRM_WORD}, so wie es hier steht.` : undefined}
+              onChange={(e) => {
+                setWord(e.target.value);
+                setWrongWord(false);
+              }}
+            />
+          </form>
+          {error ? (
+            <Notice kind="error" title="Konto nicht gelöscht">
+              {error}
+            </Notice>
+          ) : null}
         </div>
       </Sheet>
     </>
