@@ -44,7 +44,7 @@ export function ScreenTop({ title, eyebrow, avatar, action, children, joined }: 
 }) {
   return (
     <div className={cx("gt-top", joined && "gt-top--joined")} data-theme="light">
-      {title ? <div className="gt-top__row"><div>{eyebrow ? <p className={cx("label", avatar ? "gt-top__hoi" : undefined)}>{avatar}{eyebrow}</p> : null}<h1 className="screen-title">{title}</h1></div>{action}</div> : null}
+      {title ? <div className="gt-top__row"><div>{eyebrow ? <p className={cx("label", avatar ? "gt-top__hoi" : undefined)}>{avatar}{avatar ? <span>{eyebrow}</span> : eyebrow}</p> : null}<h1 className="screen-title">{title}</h1></div>{action}</div> : null}
       {children}
     </div>
   );

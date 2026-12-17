@@ -293,11 +293,10 @@ export class SupabaseRepository implements GymRepository {
     // Upsert, so a missing profile row is created (load() falls back to emptyProfile()).
     const { error } = await supabase.from("profiles").upsert({ user_id: userId, avatar }, { onConflict: "user_id" });
     if (error) {
-      // Column missing = migration 20261217120000_profile_avatar.sql not applied yet.
-      if (error.code === "PGRST204" || error.code === "42703" || /avatar/.test(error.message)) {
-        throw new Error(AVATAR_MIGRATION_MISSING);
-      }
+      // 23514: the format check (profiles_avatar_format) refused the key.
       if (error.code === "23514") throw new Error("Diesen Avatar gibt es nicht.");
+      // Column missing = migration 20261217120000_profile_avatar.sql not applied yet.
+      if (error.code === "PGRST204" || error.code === "42703") throw new Error(AVATAR_MIGRATION_MISSING);
       throw error;
     }
     return this.load(userId);

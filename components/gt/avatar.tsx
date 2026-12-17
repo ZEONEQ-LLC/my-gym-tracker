@@ -15,7 +15,8 @@ export function Avatar({ motif, size = 64, title, className }: {
   /** Ohne title ist der Avatar Schmuck (aria-hidden). */
   title?: string; className?: string;
 }) {
-  const nodes = motif ? ART[motif] : undefined;
+  // Own keys only: the database format allows words like «constructor».
+  const nodes = motif && Object.hasOwn(ART, motif) ? ART[motif] : undefined;
   const a11y = title ? { role: "img", "aria-label": title } : { "aria-hidden": true as const };
   if (!nodes) {
     return (
@@ -62,7 +63,7 @@ export function AvatarPicker({ label, options, value, onChange, busy, busyKey }:
         return (
           <button
             key={o.key ?? "-"} ref={(el) => { refs.current[i] = el; }} type="button" role="radio" aria-checked={on}
-            aria-label={o.spoken} tabIndex={i === focus ? 0 : -1} className="gt-avatars__opt"
+            aria-label={o.spoken} tabIndex={i === Math.min(focus, options.length - 1) ? 0 : -1} className="gt-avatars__opt"
             onFocus={() => setFocus(i)} onKeyDown={(e) => move(e, i)} onClick={() => (busy ? undefined : onChange(o.key))}
           >
             <span className="gt-avatars__disc">

@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(13);
+select plan(15);
 
 select has_column('public', 'profiles', 'avatar', 'profiles.avatar exists');
 select col_type_is('public', 'profiles', 'avatar', 'text', 'avatar is text');
@@ -34,6 +34,8 @@ select throws_ok($$ update public.profiles set avatar = '' where user_id = '1111
   '23514', null, 'an empty string is rejected');
 select throws_ok($$ update public.profiles set avatar = '<b>' where user_id = '11111111-1111-1111-1111-111111111111' $$,
   '23514', null, 'markup is rejected');
+select throws_ok($$ update public.profiles set avatar = 'a' where user_id = '11111111-1111-1111-1111-111111111111' $$,
+  '23514', null, 'a single character is rejected');
 select throws_ok($$ update public.profiles set avatar = repeat('a', 33) where user_id = '11111111-1111-1111-1111-111111111111' $$,
   '23514', null, 'more than 32 characters is rejected');
 
@@ -41,6 +43,10 @@ update public.profiles set avatar = null where user_id = '11111111-1111-1111-111
 select is((select avatar from public.profiles where user_id = '11111111-1111-1111-1111-111111111111'), null,
   'Anna can clear her avatar');
 
+-- The app writes with an upsert: Anna cannot use it on Ben's row either.
+select throws_ok($$ insert into public.profiles (user_id, avatar) values ('22222222-2222-2222-2222-222222222222', 'velo')
+  on conflict (user_id) do update set avatar = excluded.avatar $$,
+  '42501', null, 'Anna cannot upsert Ben''s avatar');
 update public.profiles set avatar = 'velo' where user_id = '22222222-2222-2222-2222-222222222222';
 reset role;
 select is((select avatar from public.profiles where user_id = '22222222-2222-2222-2222-222222222222'), null,

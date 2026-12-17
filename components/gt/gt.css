@@ -275,7 +275,8 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-avatar { display: block; flex: none; border-radius: 50%; color: var(--on-accent); } .gt-avatar__plate { fill: var(--stage); }
 .gt-avatar--empty { display: grid; place-items: center; box-shadow: inset 0 0 0 2px var(--line); color: var(--ink-2); }
 .gt-top .gt-avatar { box-shadow: 0 0 0 2px var(--ink); } .gt-top .gt-avatar--empty { box-shadow: inset 0 0 0 2px var(--ink); color: var(--ink); }
-.gt-top__hoi { display: flex; align-items: center; gap: 10px; } .gt-top__hoi > .gt-avatar { width: 40px; height: 40px; }
+.gt-top__row > div:first-child { min-width: 0; } .gt-top__row .label { overflow-wrap: anywhere; }
+.gt-top__hoi { display: flex; align-items: center; gap: 10px; } .gt-top__hoi > span { min-width: 0; } .gt-top__hoi > .gt-avatar { width: 40px; height: 40px; }
 @container (min-width: 720px) { .gt-top__hoi > .gt-avatar { width: 48px; height: 48px; } }
 .gt-avatar-btn { position: relative; flex: none; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; color: var(--ink); }
 .gt-avatar-btn__edit { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
@@ -285,7 +286,7 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-avatars__opt[aria-checked="true"] { color: var(--ink); font-weight: 700; }
 .gt-avatars__opt:focus-visible, .gt-avatar-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .gt-avatars[aria-busy] .gt-avatars__opt { cursor: progress; }
-.gt-avatars__disc { position: relative; display: block; }
+.gt-avatars__disc { position: relative; display: block; } .gt-avatars__disc > svg.gt-avatar { box-shadow: 0 0 0 2px var(--line); }
 .gt-avatars__mark { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; display: grid; place-items: center; transform: none; }
 .gt-avatars__mark[data-on] { transform: none; } .gt-avatars__mark .gt-btn__spin { width: 14px; height: 14px; border-width: 2px; }
 /* Profil: eine Spalte, auch auf breiten Schirmen. Die Statuszeile hält ihren Platz, damit beim Sichern nichts springt. */
