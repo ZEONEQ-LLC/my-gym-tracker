@@ -34,14 +34,17 @@ export function TabBar({ tabs = TABS, value, onChange, rail }: {
 }
 
 /** Kopffläche in Aqua. Trägt den Titel eines Screens und das, was zuerst gelesen werden soll. */
-export function ScreenTop({ title, eyebrow, action, children, joined }: {
-  title?: string; eyebrow?: string; action?: React.ReactNode; children?: React.ReactNode;
+export function ScreenTop({ title, eyebrow, avatar, action, children, joined }: {
+  title?: string; eyebrow?: string;
+  /** Avatar vor der Zeile über dem Titel, zum Beispiel neben «Hoi Kim». Nur Schmuck: aria-hidden. */
+  avatar?: React.ReactNode;
+  action?: React.ReactNode; children?: React.ReactNode;
   /** Schliesst an einen ScreenHeader darüber an. */
   joined?: boolean;
 }) {
   return (
     <div className={cx("gt-top", joined && "gt-top--joined")} data-theme="light">
-      {title ? <div className="gt-top__row"><div>{eyebrow ? <p className="label">{eyebrow}</p> : null}<h1 className="screen-title">{title}</h1></div>{action}</div> : null}
+      {title ? <div className="gt-top__row"><div>{eyebrow ? <p className={cx("label", avatar ? "gt-top__hoi" : undefined)}>{avatar}{eyebrow}</p> : null}<h1 className="screen-title">{title}</h1></div>{action}</div> : null}
       {children}
     </div>
   );
@@ -100,7 +103,7 @@ export function Sheet({ open, title, aside, onClose, children, actions }: {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") close.current();
       if (e.key !== "Tab" || !ref.current) return;
-      const f = Array.from(ref.current.querySelectorAll<HTMLElement>('button:not(:disabled),input,textarea,a[href],[tabindex="0"]'));
+      const f = Array.from(ref.current.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]),input,textarea,a[href],[tabindex="0"]'));
       if (!f.length) return;
       const first = f[0], last = f[f.length - 1], a = document.activeElement;
       if (e.shiftKey && (a === first || a === ref.current)) { e.preventDefault(); last.focus(); }

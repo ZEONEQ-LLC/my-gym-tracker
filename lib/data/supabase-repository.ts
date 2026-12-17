@@ -11,6 +11,7 @@
 // query cache always holds a consistent snapshot (same contract as the old
 // localStorage repo).
 
+import { AVATAR_MIGRATION_MISSING, type AvatarKey, isAvatarKey } from "@/lib/domain/avatars";
 import { DEFAULT_VARIANT, emptyProfile, Exercise, GymData, HistoryEntry, Profile } from "@/lib/domain/types";
 import { createClient } from "@/lib/supabase/client";
 import { GymRepository } from "./repository";
@@ -46,6 +47,8 @@ type ProfileRow = {
   goal: string;
   warmup: string;
   accent: Profile["accent"];
+  /** Missing until migration 20261217120000_profile_avatar.sql has run. */
+  avatar?: string | null;
 };
 
 function rowToHistory(r: HistoryRow): HistoryEntry {
@@ -103,6 +106,8 @@ function historyToRow(userId: string, exerciseId: string, e: HistoryEntry): Hist
   };
 }
 
+// Without avatar on purpose: replaceAll (demo data, reset) must work before the
+// avatar migration and must keep the user's avatar.
 function profileToRow(userId: string, p: Profile): ProfileRow {
   return { user_id: userId, name: p.name, goal: p.goal, warmup: p.warmup, accent: p.accent };
 }
@@ -142,6 +147,7 @@ export class SupabaseRepository implements GymRepository {
           goal: profileRow.goal ?? "",
           warmup: profileRow.warmup ?? "",
           accent: profileRow.accent ?? "Emerald",
+          avatar: profileRow.avatar ?? null,
         }
       : emptyProfile();
 
@@ -272,12 +278,28 @@ export class SupabaseRepository implements GymRepository {
     return this.load(userId);
   }
 
-  async updateProfile(userId: string, patch: Partial<Profile>): Promise<GymData> {
+  async updateProfile(userId: string, patch: Partial<Omit<Profile, "avatar">>): Promise<GymData> {
     const supabase = this.client();
     const { error } = await supabase
       .from("profiles")
       .upsert({ user_id: userId, ...patch }, { onConflict: "user_id" });
     if (error) throw error;
+    return this.load(userId);
+  }
+
+  async setProfileAvatar(userId: string, avatar: AvatarKey | null): Promise<GymData> {
+    if (avatar !== null && !isAvatarKey(avatar)) throw new Error("Diesen Avatar gibt es nicht.");
+    const supabase = this.client();
+    // Upsert, so a missing profile row is created (load() falls back to emptyProfile()).
+    const { error } = await supabase.from("profiles").upsert({ user_id: userId, avatar }, { onConflict: "user_id" });
+    if (error) {
+      // Column missing = migration 20261217120000_profile_avatar.sql not applied yet.
+      if (error.code === "PGRST204" || error.code === "42703" || /avatar/.test(error.message)) {
+        throw new Error(AVATAR_MIGRATION_MISSING);
+      }
+      if (error.code === "23514") throw new Error("Diesen Avatar gibt es nicht.");
+      throw error;
+    }
     return this.load(userId);
   }
 

@@ -5,6 +5,7 @@
 // Note: `userId` is accepted for interface parity but, since localStorage is
 // inherently single-user/single-device, it is not used to scope the key today.
 
+import type { AvatarKey } from "@/lib/domain/avatars";
 import { migrate } from "@/lib/domain/migrate";
 import { DEFAULT_VARIANT, emptyData, Exercise, GymData, HistoryEntry, Profile } from "@/lib/domain/types";
 import { GymRepository } from "./repository";
@@ -110,9 +111,14 @@ export class LocalStorageRepository implements GymRepository {
     return write({ ...data, exercises });
   }
 
-  async updateProfile(_userId: string, patch: Partial<Profile>): Promise<GymData> {
+  async updateProfile(_userId: string, patch: Partial<Omit<Profile, "avatar">>): Promise<GymData> {
     const data = read();
     return write({ ...data, profile: { ...data.profile, ...patch } });
+  }
+
+  async setProfileAvatar(_userId: string, avatar: AvatarKey | null): Promise<GymData> {
+    const data = read();
+    return write({ ...data, profile: { ...data.profile, avatar } });
   }
 
   async replaceAll(_userId: string, data: GymData): Promise<GymData> {

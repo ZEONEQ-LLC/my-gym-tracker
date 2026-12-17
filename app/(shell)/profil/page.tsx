@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Anchor, Button } from "@/components/gt/controls";
 import { Notice, ScreenTop } from "@/components/gt/shell";
+import { AvatarChoice } from "@/components/profile/avatar-choice";
 import { DeleteAccount } from "@/components/profile/delete-account";
 import { DevTools } from "@/components/profile/dev-tools";
 import { Passkeys } from "@/components/profile/passkeys";
@@ -41,7 +42,9 @@ export default function ProfilPage() {
 
   return (
     <div className="gt-screen gt-profile">
-      <ScreenTop title="Profil">{user?.email ? <p className="label gt-profile__mail">{user.email}</p> : null}</ScreenTop>
+      <ScreenTop title="Profil" action={data ? <AvatarChoice profile={data.profile} /> : undefined}>
+        {user?.email ? <p className="label gt-profile__mail">{user.email}</p> : null}
+      </ScreenTop>
 
       {isPending ? (
         <CenteredNote>Lädt …</CenteredNote>

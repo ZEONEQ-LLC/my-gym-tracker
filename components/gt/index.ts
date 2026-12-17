@@ -1,3 +1,4 @@
+export { Avatar, AvatarPicker, type AvatarOption } from "./avatar";
 export { Button, ChoiceChips, Icon, IconButton, LinkContext, SegmentedControl, Stepper, TextField } from "./controls";
 export { LoadNumber, PinStack, stackOf } from "./stack";
 export { MachineFigure, PhotoSlot, SettingRail, SettingsPlate } from "./settings";
