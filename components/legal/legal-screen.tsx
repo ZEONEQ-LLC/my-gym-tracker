@@ -21,7 +21,7 @@ export function LegalScreen({ title, children }: { title: string; children: Reac
   return (
     <Screen>
       <ScreenHeader title={title} onBack={back} />
-      <article className="flex-1 pb-12 fs-14 leading-relaxed text-ink-2">{children}</article>
+      <article className="text flex flex-1 flex-col gap-7 pt-2 pb-12">{children}</article>
     </Screen>
   );
 }

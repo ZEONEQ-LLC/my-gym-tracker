@@ -2,15 +2,21 @@
 
 // Form of /passwort-neu (see page.tsx).
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { TextField } from "@/components/ui/fields";
-import { SectionLabel } from "@/components/ui/primitives";
-import { cn } from "@/lib/cn";
+import { AuthHead, AuthScreen } from "@/components/auth/auth-screen";
+import { Button, TextField } from "@/components/gt/controls";
+import { Notice } from "@/components/gt/shell";
 import { usePasskeysAvailable } from "@/lib/data/hooks";
 import { MIN_PASSWORD_LENGTH, germanAuthError } from "@/lib/supabase/auth-messages";
 import { createClient } from "@/lib/supabase/client";
+
+const PASSWORD_ID = "new-password";
+
+/** Focus the field once its error has rendered, so a screen reader reads both. */
+function focusField() {
+  requestAnimationFrame(() => document.getElementById(PASSWORD_ID)?.focus());
+}
 
 /** `email` is shown so that someone who followed a foreign reset link sees
  *  whose account they are in. */
@@ -19,17 +25,22 @@ export function NewPasswordForm({ email }: { email: string | null }) {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Error at the field (empty or too short); `error` is Supabase's answer.
+  const [fieldError, setFieldError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const passkeys = usePasskeysAvailable();
 
-  const canSubmit = password.length > 0 && !loading;
-
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (loading) return;
     setError(null);
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Das Passwort muss mindestens ${MIN_PASSWORD_LENGTH} Zeichen lang sein.`);
+      setFieldError(
+        password
+          ? `Das Passwort muss mindestens ${MIN_PASSWORD_LENGTH} Zeichen lang sein.`
+          : "Gib ein neues Passwort ein.",
+      );
+      focusField();
       return;
     }
     setLoading(true);
@@ -42,6 +53,7 @@ export function NewPasswordForm({ email }: { email: string | null }) {
           ? "Dafür braucht es einen frischen Link: Fordere auf der Anmeldeseite über «Passwort vergessen?» einen neuen an."
           : germanAuthError(error.message),
       );
+      focusField();
       return;
     }
     // A reset often follows a lost device or a foreign login: end the other
@@ -52,77 +64,61 @@ export function NewPasswordForm({ email }: { email: string | null }) {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col justify-center px-[22px]">
-      <div className="animate-in">
-        <div className="mb-7">
-          <div className="fs-13 font-semibold tracking-[0.3px] text-accent">Gym Tracker</div>
-          <h1 className="mt-1 fs-30 font-extrabold tracking-[-0.8px] text-ink">Neues Passwort</h1>
-          <p className="mt-1 fs-13.5 leading-snug text-ink-2">
-            {done ? "Dein Passwort ist geändert." : "Wähle ein neues Passwort für dein Konto."}
+    <AuthScreen>
+      <AuthHead title="Neues Passwort">
+        <p className="text gt-dim">
+          {done ? "Dein Passwort ist geändert." : "Wähle ein neues Passwort für dein Konto."}
+        </p>
+        {email ? (
+          <p className="text gt-dim">
+            Konto: <b>{email}</b>
           </p>
-          {email ? (
-            <p className="mt-2 fs-13.5 leading-snug text-ink-2">
-              Konto: <span className="font-semibold text-ink">{email}</span>
-            </p>
+        ) : null}
+      </AuthHead>
+
+      {done ? (
+        <>
+          <Notice kind="success" title="Passwort gespeichert">
+            Auf deinen anderen Geräten bist du jetzt abgemeldet.
+            {passkeys
+              ? " Passkeys bleiben gültig: Prüfe unter Profil → «Passkeys», ob alle von dir sind, und entferne fremde."
+              : null}{" "}
+            Hast du die App auf dem Homescreen, öffne sie jetzt dort und melde dich mit dem neuen Passwort an.
+          </Notice>
+          <Button block size="lg" onClick={() => router.replace("/")}>
+            Zur App
+          </Button>
+        </>
+      ) : (
+        <form onSubmit={onSubmit} noValidate className="gt-auth__form">
+          <TextField
+            id={PASSWORD_ID}
+            label="Neues Passwort"
+            type="password"
+            autoComplete="new-password"
+            hint={`Mindestens ${MIN_PASSWORD_LENGTH} Zeichen.`}
+            value={password}
+            error={fieldError ?? undefined}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setFieldError(null);
+            }}
+          />
+
+          {error ? (
+            <Notice kind="error" title="Passwort nicht gespeichert">
+              {error}
+            </Notice>
           ) : null}
-        </div>
 
-        {done ? (
-          <>
-            <div className="mb-4 rounded-[12px] bg-accent-soft px-3.5 py-3 fs-13.5 leading-snug text-accent" role="status">
-              Auf deinen anderen Geräten bist du jetzt abgemeldet.
-              {passkeys
-                ? " Passkeys bleiben gültig: Prüfe unter Profil → «Passkeys», ob alle von dir sind, und entferne fremde."
-                : null}
-            </div>
-            <button
-              type="button"
-              onClick={() => router.replace("/")}
-              className="h-[50px] w-full rounded-[14px] bg-accent fs-15 font-bold text-white"
-            >
-              Zur App
-            </button>
-          </>
-        ) : (
-          <form onSubmit={onSubmit} className="flex flex-col gap-4">
-            <div>
-              <SectionLabel className="mb-2">Neues Passwort</SectionLabel>
-              <TextField
-                type="password"
-                autoComplete="new-password"
-                placeholder={`Mindestens ${MIN_PASSWORD_LENGTH} Zeichen`}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-
-            {error ? (
-              <div
-                className="rounded-[12px] px-3.5 py-3 fs-13.5 leading-snug"
-                style={{ color: "#b0473b", background: "#f7e9e6" }}
-                role="alert"
-              >
-                {error}
-              </div>
-            ) : null}
-
-            <button
-              type="submit"
-              disabled={!canSubmit}
-              className={cn(
-                "mt-1 h-[50px] w-full rounded-[14px] fs-15 font-bold text-white transition-colors",
-                canSubmit ? "bg-accent" : "bg-[#cfd2cf]",
-              )}
-            >
-              {loading ? "Bitte warten …" : "Passwort speichern"}
-            </button>
-
-            <Link href="/" className="mt-1 text-center fs-13.5 font-semibold text-accent">
-              Abbrechen
-            </Link>
-          </form>
-        )}
-      </div>
-    </div>
+          <Button type="submit" block size="lg" busy={loading}>
+            {loading ? "Speichert" : "Passwort speichern"}
+          </Button>
+          <Button variant="ghost" block href="/">
+            Abbrechen
+          </Button>
+        </form>
+      )}
+    </AuthScreen>
   );
 }

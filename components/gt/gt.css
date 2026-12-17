@@ -13,7 +13,7 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-wordmark > span, .gt-plate > span, .gt-zug__plates span, .gt-cta__plates .gt-num { position: relative; top: .06em; }
 .screen-title { font-variation-settings: "wdth" 108; color: var(--ink); text-wrap: balance; }
 .gt-dim + .screen-title { margin-top: 6px !important; }
-:where(.gt-btn, .gt-iconbtn, .gt-link, .gt-chip, .gt-quick, .gt-stack, .gt-rail__bar, .gt-ex :is(.gt-ex__open, .gt-ex__log), .gt-session, .gt-tabs .gt-tab, .gt-seg button, .gt-stepper__btn, .gt-photo, .gt-landing a, .gt-archive-item__open):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+:where(.gt-btn, .gt-iconbtn, .gt-link, .gt-chip, .gt-quick, .gt-stack, .gt-rail__bar, .gt-ex :is(.gt-ex__open, .gt-ex__log), .gt-session, .gt-tabs .gt-tab, .gt-seg button, .gt-stepper__btn, .gt-photo, .gt-landing a, .gt-archive-item__open, .gt-auth__home, .gt-textlink):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 /* Ruhende Bedienelemente haben keine eigene Farbe: auf app sind sie surface, auf surface sind sie app. */
 :root, [data-theme], .gt-top, .gt-head { --fill: var(--surface); }
@@ -265,6 +265,10 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 /* Geöffneter Screen als eigene Seite: Kopf und Fuss gehen über die ganze Breite, der Inhalt bleibt eine Spalte. */
 .gt-screen--page { --gutter: max(var(--space-5), calc(50cqw - 280px)); min-height: 100dvh; }
 .gt-screen--auth { justify-content: center; gap: 18px; background: var(--stage); } .gt-screen--auth .gt-dim, .gt-screen--auth .gt-field__note { color: var(--ink); } .gt-screen--auth .gt-dim { margin-top: 8px; } .gt-screen--auth .gt-btn { margin-top: 6px; }
+.gt-auth__home { align-self: flex-start; border-radius: 18px; } .gt-auth__form { display: flex; flex-direction: column; gap: 18px; } .gt-auth__field { display: grid; } .gt-auth__field > .gt-link { justify-self: start; } .gt-screen--auth .gt-link { text-decoration-color: var(--ink); }
+.gt-auth__legal { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 8px; }
+/* Link inside running text (legal pages, small print): underlined in ink, never orange. */
+.gt-textlink { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--ink); }
 .gt-card { background: var(--surface); border-radius: var(--radius-plate); padding: 18px 16px; } .gt-card--rails { display: grid; gap: 22px; } .gt-card--rows { padding: 4px 16px; } .gt-card--rows > .gt-row { min-height: 60px; } .gt-card--rows > .gt-row + .gt-row { border-top: 2px solid var(--app); }
 .gt-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; } section > .gt-row { margin-bottom: 10px; } .gt-row__end { display: flex; align-items: center; gap: 12px; }
 .gt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .gt-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
