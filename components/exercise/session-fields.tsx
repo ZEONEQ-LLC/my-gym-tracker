@@ -57,7 +57,9 @@ export function SessionScreen({
   failed,
   onSave,
 }: Props) {
-  const [active, setActive] = useState(0);
+  const [activeRaw, setActive] = useState(0);
+  // A variant switch can rebuild the sets with fewer rows; stay on the last.
+  const active = Math.min(activeRaw, draft.sets.length - 1);
   const [stackOpen, setStackOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const pick = useRef<HTMLDivElement>(null);
@@ -88,7 +90,7 @@ export function SessionScreen({
   }
   function removeSet(i: number) {
     setDraft((d) => (d.sets.length <= 1 ? d : { ...d, sets: d.sets.filter((_, k) => k !== i) }));
-    setActive(0);
+    setActive(Math.max(0, Math.min(i, draft.sets.length - 2)));
   }
 
   const day = sessionDayText(draft.date);

@@ -42,9 +42,9 @@ function LogForm({ exercise, initialVariant }: { exercise: Exercise; initialVari
   const [draft, setDraft] = useState<LogDraft>(() => buildLogDraft(exercise, variantKey));
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  // One id per form: a retry after a failed save can't file the training twice
-  // if the first request reached the database after all (see the catch below).
-  const [entryId] = useState(() => "e" + Date.now());
+  // A retry with unchanged inputs reuses the id, so it can't file the training
+  // twice if the first request reached the database after all (see the catch).
+  const [attempt, setAttempt] = useState<{ id: string; draft: string } | null>(null);
 
   const canSave = !saving && !!draft.date && logHasValidSet(draft);
 
@@ -61,9 +61,14 @@ function LogForm({ exercise, initialVariant }: { exercise: Exercise; initialVari
     if (!sets.length) return;
     setSaving(true);
     setFailed(false);
+    // Same inputs as the failed attempt: same id. Changed inputs: a new id, so
+    // the 23505 shortcut below can never swallow the change.
+    const key = JSON.stringify([variantKey, draft]);
+    const id = attempt && attempt.draft === key ? attempt.id : "e" + Date.now();
+    setAttempt({ id, draft: key });
     try {
       await addHistoryEntry(exercise.id, {
-        id: entryId,
+        id,
         date: draft.date,
         variant: variantKey,
         sets,
