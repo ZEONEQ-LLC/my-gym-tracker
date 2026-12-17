@@ -78,7 +78,7 @@ export default function ExerciseDetailPage() {
         }
       />
 
-      <div className="no-scrollbar flex-1 px-[22px] pt-1" style={{ paddingBottom: 110 }}>
+      <div className="flex-1">
         {/* header row */}
         <div className="flex items-center gap-3.5">
           <PhotoUpload

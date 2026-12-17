@@ -136,7 +136,7 @@ function VariantsEditor({ exercise, data }: { exercise: Exercise; data: GymData 
     <Screen>
       <ScreenHeader title="Varianten" subtitle={exercise.name} />
 
-      <div className="no-scrollbar flex-1 px-[22px] pt-2 pb-12">
+      <div className="flex-1">
         {created ? (
           <Link
             href={`/uebung/${created.id}`}

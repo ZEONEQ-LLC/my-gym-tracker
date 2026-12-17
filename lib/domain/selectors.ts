@@ -4,7 +4,7 @@
 // the active theme applies automatically.
 
 import { fmtBarLabel, fmtDate, fmtDateLong, fmtDay, fmtMon, fmtRel, isoOf, parseD, todayISO, weekStart } from "./date";
-import { Exercise, GymData, HistoryEntry, SetEntry } from "./types";
+import { DEFAULT_VARIANT, Exercise, GymData, HistoryEntry, SetEntry } from "./types";
 
 const ACCENT = "var(--accent, #117a57)";
 
@@ -68,24 +68,23 @@ export function vmArchive(data: GymData): ArchivedCardVM[] {
 
 // ---------- exercise list (Übungen) ----------
 
+/** One exercise in the list. The names match the props of gt's ExerciseCard. */
 export type ListCardVM = {
   id: string;
   name: string;
-  /** Every variant (or the exercise, if it has none) was trained today. */
-  doneToday: boolean;
-  /** Some but not all variants were trained today. */
-  partialToday: boolean;
-  /** "1/2"-style counter for a partial day; empty otherwise. */
-  progressText: string;
+  photo: string | null;
+  /** done: every variant (or the exercise, if it has none) was trained today. */
+  state: "open" | "partial" | "done";
+  /** "1/2"-style counter for a partial day. */
+  progress?: string;
   /** Quick-log target: the first variant still open today, if any. */
   logHref: string;
-  photo: string | null;
-  hasVariants: boolean;
-  variantCount: number;
-  hasLast: boolean;
-  lastTop: number;
-  /** Subtitle text already resolved for the current state. */
-  lastLine: string;
+  /** When it was trained last, or what is still open today. */
+  when: string;
+  /** Machine settings, last and best top weight of the variant `logHref` opens. */
+  settings: { name: string; value: string }[];
+  kg?: number;
+  max?: number;
 };
 
 export type ListGroupVM = { name: string; items: ListCardVM[] };
@@ -96,43 +95,43 @@ export function vmGroups(data: GymData, search: string): ListGroupVM[] {
   const res: ListGroupVM[] = [];
   const active = activeExercises(data);
   for (const g of groupOrder(active)) {
-    const items: ListCardVM[] = active
+    const items = active
       .filter((d) => d.group === g && (!q || d.name.toLowerCase().includes(q)))
-      .map((d) => {
-        const hist = (d.history || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
-        const last = hist[0] || null;
-        const p = progressToday(d, today);
-        const doneToday = p.complete;
-        const partialToday = p.done > 0 && !p.complete;
-        const lastTop = last ? topW(last.sets) : 0;
-        const logHref =
-          "/uebung/" + d.id + "/eintragen" + (p.open.length ? "?v=" + encodeURIComponent(p.open[0]) : "");
-        return {
-          id: d.id,
-          name: d.name,
-          doneToday,
-          partialToday,
-          progressText: partialToday ? p.done + "/" + p.total : "",
-          logHref,
-          photo: d.photo || null,
-          hasVariants: !!d.variants,
-          variantCount: d.variants ? d.variants.length : 0,
-          hasLast: !!last,
-          lastTop,
-          lastLine: doneToday
-            ? "Heute erledigt"
-            : partialToday
-              ? "Heute " + p.done + "/" + p.total + " · offen: " + p.open.join(", ")
-              : last
-              ? "Zuletzt " + lastTop + " kg · " + fmtRel(last.date)
-              : d.variants
-                ? d.variants.length + " Varianten"
-                : "Noch nicht trainiert",
-        };
-      });
+      .map((d) => listCard(d, today));
     if (items.length) res.push({ name: g, items });
   }
   return res;
+}
+
+function listCard(d: Exercise, today: string): ListCardVM {
+  const p = progressToday(d, today);
+  const state = p.complete ? "done" : p.done > 0 ? "partial" : "open";
+  const shown = d.variants?.length ? (p.open[0] ?? d.variants[0]) : DEFAULT_VARIANT;
+  const newest = (d.history || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+  const ofShown = newest.filter((e) => !d.variants || e.variant === shown);
+  const settings = Object.entries(d.settings?.[shown] ?? {})
+    .map(([name, value]) => ({ name, value: String(value ?? "").trim() }))
+    .filter((s) => s.value && s.value !== "—");
+  return {
+    id: d.id,
+    name: d.name,
+    photo: d.photo || null,
+    state,
+    progress: state === "partial" ? p.done + "/" + p.total : undefined,
+    logHref:
+      "/uebung/" + d.id + "/eintragen" + (p.open.length ? "?v=" + encodeURIComponent(p.open[0]) : ""),
+    when:
+      state === "done"
+        ? "Heute erledigt"
+        : state === "partial"
+          ? "Offen: " + p.open.join(", ")
+          : newest[0]
+            ? fmtRel(newest[0].date)
+            : "Noch nicht trainiert",
+    settings,
+    kg: ofShown[0] ? topW(ofShown[0].sets) : undefined,
+    max: ofShown.length ? Math.max(...ofShown.map((e) => topW(e.sets))) : undefined,
+  };
 }
 
 export type DayProgress = {

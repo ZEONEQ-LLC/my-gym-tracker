@@ -1,14 +1,17 @@
 "use client";
 
+// Frame of a pushed sub-screen (everything outside the tab shell). Header and
+// footer span the full width, the content stays one column (gt-screen--page).
+
 import { useRouter } from "next/navigation";
-import { ChevronLeftIcon } from "./icons";
+import { ScreenHeader as GtScreenHeader } from "@/components/gt/shell";
 import { cn } from "@/lib/cn";
 
-/** Outer wrapper for a pushed sub-screen: phone-width column, sheet entrance. */
+/** Outer wrapper for a pushed sub-screen. */
 export function Screen({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("animate-sheet mx-auto flex min-h-dvh max-w-[480px] flex-col", className)}>
-      {children}
+    <div className="gt-app">
+      <main className={cn("gt-screen gt-screen--pushed gt-screen--page", className)}>{children}</main>
     </div>
   );
 }
@@ -16,59 +19,17 @@ export function Screen({ children, className }: { children: React.ReactNode; cla
 type ScreenHeaderProps = {
   title?: string;
   subtitle?: string;
-  /** Text for the left action; defaults to a back chevron when omitted. */
+  /** Spoken label of the back button, e.g. «Abbrechen» on forms. */
   backLabel?: string;
   onBack?: () => void;
+  /** One action on the right, usually an IconButton with tone="fill". */
   right?: React.ReactNode;
+  /** Show the title only once the big title below has scrolled away. */
+  reveal?: boolean;
 };
 
-/** Sticky top bar with a back/cancel action, centered title and optional right slot. */
-export function ScreenHeader({ title, subtitle, backLabel, onBack, right }: ScreenHeaderProps) {
+/** Sticky top bar; «back» returns to where the user came from. */
+export function ScreenHeader({ onBack, right, ...rest }: ScreenHeaderProps) {
   const router = useRouter();
-  const back = onBack ?? (() => router.back());
-  return (
-    <header
-      className="sticky top-0 z-10 flex items-center gap-2 bg-app/90 px-[22px] backdrop-blur-md"
-      style={{ paddingTop: "calc(8px + env(safe-area-inset-top))", minHeight: 56 }}
-    >
-      <div className="flex min-w-0 flex-1 items-center">
-        <button
-          type="button"
-          onClick={back}
-          className="-ml-1 flex items-center gap-1 py-2 pr-2 fs-15 font-semibold text-ink"
-        >
-          {backLabel ? backLabel : <ChevronLeftIcon />}
-        </button>
-      </div>
-      {title ? (
-        <div className="flex min-w-0 flex-[2] flex-col items-center text-center leading-tight">
-          <span className="truncate fs-15 font-bold text-ink">{title}</span>
-          {subtitle ? <span className="truncate fs-11.5 text-ink-2">{subtitle}</span> : null}
-        </div>
-      ) : (
-        <div className="flex-[2]" />
-      )}
-      <div className="flex flex-1 items-center justify-end">{right}</div>
-    </header>
-  );
-}
-
-/** Scrollable body of a pushed screen, padded so content clears the sticky CTA. */
-export function ScreenBody({
-  children,
-  hasCta = false,
-  className,
-}: {
-  children: React.ReactNode;
-  hasCta?: boolean;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn("no-scrollbar flex-1 px-[22px] pt-2", className)}
-      style={{ paddingBottom: hasCta ? 110 : "calc(24px + env(safe-area-inset-bottom))" }}
-    >
-      {children}
-    </div>
-  );
+  return <GtScreenHeader {...rest} onBack={onBack ?? (() => router.back())} action={right} />;
 }

@@ -67,7 +67,7 @@ function LogForm({ exercise, initialVariant }: { exercise: Exercise; initialVari
     <Screen>
       <ScreenHeader backLabel="Abbrechen" title="Training eintragen" subtitle={exercise.name} />
 
-      <div className="no-scrollbar flex-1 px-[22px] pt-2" style={{ paddingBottom: 110 }}>
+      <div className="flex-1">
         <SessionFields
           variants={exercise.variants}
           variantKey={variantKey}

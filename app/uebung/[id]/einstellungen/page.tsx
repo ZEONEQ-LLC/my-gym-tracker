@@ -87,7 +87,7 @@ function EditForm({ exercise, variantKey }: { exercise: Exercise; variantKey: st
     <Screen>
       <ScreenHeader backLabel="Abbrechen" title="Einstellungen" />
 
-      <div className="no-scrollbar flex-1 px-[22px] pt-2" style={{ paddingBottom: 110 }}>
+      <div className="flex-1">
         <div className="mb-4 fs-13 text-ink-2">{context}</div>
 
         <SectionLabel className="mb-2">Zielvorgabe</SectionLabel>
