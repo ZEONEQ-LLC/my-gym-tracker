@@ -17,26 +17,3 @@ export function SectionLabel({ children, className }: { children: React.ReactNod
     </div>
   );
 }
-
-/** Eyebrow line (11.5/700 uppercase +1). */
-export function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={cn("fs-11.5 font-bold uppercase tracking-[1px] text-eyebrow", className)}>
-      {children}
-    </div>
-  );
-}
-
-/** Accent-soft pill (e.g. the target chip "Ziel · 3 Sätze × 10 Wdh"). */
-export function Pill({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 fs-12.5 font-semibold text-accent",
-        className,
-      )}
-    >
-      {children}
-    </span>
-  );
-}
