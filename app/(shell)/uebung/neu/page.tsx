@@ -12,7 +12,7 @@ import { StickyCta } from "@/components/ui/sticky-cta";
 import { useGymData, useUpsertExercise } from "@/lib/data/hooks";
 import { newExerciseDraft } from "@/lib/domain/drafts";
 import { cleanVariantNames, uniqueExerciseId } from "@/lib/domain/variants";
-import { groupOrder } from "@/lib/domain/selectors";
+import { canonicalCategory, FALLBACK_CATEGORY, groupOrder } from "@/lib/domain/categories";
 import { DEFAULT_TARGET_REPS, DEFAULT_TARGET_SETS, Exercise } from "@/lib/domain/types";
 
 export default function NewExercisePage() {
@@ -23,8 +23,8 @@ export default function NewExercisePage() {
   const groups = useMemo(() => groupOrder(data?.exercises ?? []), [data]);
   const [draft, setDraft] = useState(() => newExerciseDraft(""));
 
-  // default-select the first group only once groups are known
-  const selectedGroup = draft.customGroup.trim() ? null : draft.group || groups[0] || "";
+  // Nothing is preselected: a new exercise without a chosen category goes to «Weitere».
+  const selectedGroup = draft.customGroup.trim() ? null : draft.group;
 
   // Saving needs the loaded exercise list: the id is the slug, and without the
   // list a clash can't be detected, so the upsert would overwrite that exercise.
@@ -37,7 +37,8 @@ export default function NewExercisePage() {
   async function save() {
     const name = draft.name.trim();
     if (!name || !data) return;
-    const group = draft.customGroup.trim() || draft.group || groups[0] || "Weitere";
+    // A typed «brust» files under «Brust» instead of a second, almost equal group.
+    const group = canonicalCategory(draft.customGroup, groups) || draft.group || FALLBACK_CATEGORY;
     const variants = draft.useVariants ? cleanVariantNames(draft.variantRows.map((v) => v.name)) : [];
     const paramObj: Record<string, string> = {};
     draft.paramRows.forEach((r) => {
