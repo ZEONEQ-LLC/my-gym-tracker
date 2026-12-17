@@ -157,6 +157,29 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-ex--done .gt-ex__hole { background: var(--accent); color: var(--on-accent); box-shadow: none; }
 .gt-ex--partial .gt-ex__hole { background: conic-gradient(var(--accent) 0 50%, transparent 50%), var(--app); }
 .gt-ex--partial .gt-ex__hole b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); color: var(--ink); }
+/* Narrow cards: the name gets the whole width and the kg number moves below it, on the right.
+   Cards with a photo do this from 520px down, cards without one only on small phones.
+   On small phones a card with a photo puts the number on its own line. */
+.gt-ex { container: ex / inline-size; }
+@container ex (max-width: 520px) {
+  .gt-ex__open:has(> .gt-photo) { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 1px 12px; align-content: center; }
+  .gt-ex__open:has(> .gt-photo) > .gt-photo { grid-row: 1 / span 3; }
+  .gt-ex__open:has(> .gt-photo) > .gt-ex__text { display: contents; }
+  .gt-ex__open:has(> .gt-photo) .gt-ex__name { grid-column: 2 / -1; }
+  .gt-ex__open:has(> .gt-photo) .gt-ex__text > :not(.gt-ex__name) { grid-column: 2; }
+  .gt-ex__open:has(> .gt-photo) > .gt-load { grid-column: 3; grid-row: 2 / span 2; }
+}
+@container ex (max-width: 340px) {
+  .gt-ex__open { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; align-content: center; }
+  .gt-ex__open > .gt-ex__text { display: contents; }
+  .gt-ex__open .gt-ex__name { grid-column: 1 / -1; }
+  .gt-ex__open .gt-ex__text > * { grid-column: 1; }
+  .gt-ex__open > .gt-load { grid-column: 2; grid-row: 2 / span 2; }
+  .gt-ex__open:has(> .gt-photo) { grid-template-columns: 48px minmax(0, 1fr); }
+  .gt-ex__open:has(> .gt-photo) > .gt-photo { grid-row: 1 / span 4; width: 48px !important; }
+  .gt-ex__open:has(> .gt-photo) .gt-ex__text > * { grid-column: 2; }
+  .gt-ex__open:has(> .gt-photo) > .gt-load { grid-column: 2; grid-row: 4; justify-self: start; text-align: left; margin: 2px 0 0; }
+}
 
 .gt-set { background: var(--surface); border-radius: var(--radius-plate); color: var(--ink); padding: 8px; box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow var(--dur-snap); }
 .gt-set.is-active { box-shadow: inset 0 0 0 2.5px var(--ink); }
@@ -251,7 +274,7 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 @container (min-width: 720px) {
   .gt-app__grid { display: grid; grid-template-columns: 120px minmax(0, 1fr); } .gt-app__grid > .gt-tabs { order: 0; top: 24px; bottom: auto; margin: 24px 0 0 16px; align-self: start; grid-template-columns: 1fr; grid-auto-rows: 76px; width: 88px; height: auto; border-radius: 44px; box-shadow: none; }
   .gt-app__grid > .gt-tabs .gt-tabs__pin { bottom: auto; right: 6px; width: auto; height: 76px; border-radius: 38px; transform: translateY(calc(var(--i) * 100%)); } .gt-app__grid > .gt-tabs .gt-tab { border-radius: 38px; }
-  .gt-app__main { max-width: none; width: 100%; padding-bottom: 24px; } .gt-app__main .gt-list { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .gt-app__main { max-width: none; width: 100%; padding-bottom: 24px; } .gt-app__main .gt-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); } .gt-app__main .gt-field--search { max-width: 640px; }
 }
 @container (min-width: 1080px) { .gt-app__grid[data-detail] { grid-template-columns: 120px minmax(0, 5fr) minmax(0, 6fr); } .gt-app__grid[data-detail] .gt-app__detail { display: block; border-left: 3px solid var(--app); } .gt-app__grid[data-detail] .gt-app__main .gt-list { grid-template-columns: 1fr; } .gt-app__detail .gt-head > .gt-iconbtn { visibility: hidden; } }
 
