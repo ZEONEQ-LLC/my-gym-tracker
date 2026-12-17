@@ -6,12 +6,12 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import { SessionFields } from "@/components/exercise/session-fields";
+import { SessionScreen } from "@/components/exercise/session-fields";
 import { Screen, ScreenHeader } from "@/components/ui/screen";
 import { CenteredNote, LoadError } from "@/components/ui/states";
-import { StickyCta } from "@/components/ui/sticky-cta";
 import { useGymData, useUpdateHistoryEntry } from "@/lib/data/hooks";
 import { buildEntryDraft, keyFor, logHasValidSet, parseLogSets, type LogDraft } from "@/lib/domain/drafts";
+import { bestTopWeight } from "@/lib/domain/selectors";
 import { variantOptionsForEntry } from "@/lib/domain/variants";
 import type { Exercise, HistoryEntry } from "@/lib/domain/types";
 
@@ -47,7 +47,7 @@ function EditTrainingForm({ exercise, entry }: { exercise: Exercise; entry: Hist
   );
   const [draft, setDraft] = useState<LogDraft>(() => buildEntryDraft(entry));
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   const canSave = !saving && !!draft.date && logHasValidSet(draft);
 
@@ -56,7 +56,7 @@ function EditTrainingForm({ exercise, entry }: { exercise: Exercise; entry: Hist
     const sets = parseLogSets(draft);
     if (!sets.length) return;
     setSaving(true);
-    setError(null);
+    setFailed(false);
     try {
       await updateEntry(exercise.id, {
         ...entry,
@@ -68,28 +68,24 @@ function EditTrainingForm({ exercise, entry }: { exercise: Exercise; entry: Hist
       router.back();
     } catch {
       setSaving(false);
-      setError("Speichern hat nicht geklappt. Bitte nochmals versuchen.");
+      setFailed(true);
     }
   }
 
   return (
-    <Screen>
-      <ScreenHeader backLabel="Abbrechen" title="Training bearbeiten" subtitle={exercise.name} />
-
-      <div className="flex-1">
-        <SessionFields
-          variants={variantOptions}
-          variantKey={variantKey}
-          onVariantChange={setVariantKey}
-          draft={draft}
-          setDraft={setDraft}
-        />
-        {error ? <div className="mt-3 fs-13 text-neg">{error}</div> : null}
-      </div>
-
-      <StickyCta onClick={save} disabled={!canSave}>
-        {saving ? "Sichert …" : "Sichern"}
-      </StickyCta>
-    </Screen>
+    <SessionScreen
+      title="Training bearbeiten"
+      exerciseName={exercise.name}
+      variants={variantOptions}
+      variantKey={variantKey}
+      onVariantChange={setVariantKey}
+      draft={draft}
+      setDraft={setDraft}
+      best={bestTopWeight(exercise, variantKey)}
+      canSave={canSave}
+      saving={saving}
+      failed={failed}
+      onSave={save}
+    />
   );
 }

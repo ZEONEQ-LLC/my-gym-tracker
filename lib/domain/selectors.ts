@@ -194,6 +194,18 @@ function fmtNum(n: number): string {
   return String(Math.round(n * 100) / 100);
 }
 
+/** Own best top weight in an exercise or one of its variants: the `max` of
+ *  every LoadNumber (list, Gerät, Eintragen), so all screens weigh alike. */
+export function bestTopWeight(ex: Exercise, key: string): number {
+  const hist = (ex.history || []).filter((e) => !ex.variants?.length || e.variant === key);
+  return hist.length ? Math.max(...hist.map((e) => topW(e.sets))) : 0;
+}
+
+/** «heute» or «12. Juni»: which day a training is filed under. */
+export function sessionDayText(iso: string): string {
+  return iso === todayISO() ? "heute" : fmtDate(iso);
+}
+
 // ---------- exercise detail (Gerät) ----------
 
 export type DetailSessionVM = {

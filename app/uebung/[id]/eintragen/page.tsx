@@ -2,12 +2,12 @@
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { SessionFields } from "@/components/exercise/session-fields";
+import { SessionScreen } from "@/components/exercise/session-fields";
 import { Screen, ScreenHeader } from "@/components/ui/screen";
 import { CenteredNote, LoadError } from "@/components/ui/states";
-import { StickyCta } from "@/components/ui/sticky-cta";
 import { useAddHistoryEntry, useGymData } from "@/lib/data/hooks";
 import { buildLogDraft, keyFor, logHasValidSet, parseLogSets, type LogDraft } from "@/lib/domain/drafts";
+import { bestTopWeight } from "@/lib/domain/selectors";
 import type { Exercise } from "@/lib/domain/types";
 
 export default function LogPage() {
@@ -37,10 +37,16 @@ export default function LogPage() {
 function LogForm({ exercise, initialVariant }: { exercise: Exercise; initialVariant: string | null }) {
   const router = useRouter();
   const addHistoryEntry = useAddHistoryEntry();
+  const { refetch } = useGymData();
   const [variantKey, setVariantKey] = useState(() => keyFor(exercise, initialVariant));
   const [draft, setDraft] = useState<LogDraft>(() => buildLogDraft(exercise, variantKey));
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // A retry with unchanged inputs reuses the id, so it can't file the training
+  // twice if the first request reached the database after all (see the catch).
+  const [attempt, setAttempt] = useState<{ id: string; draft: string } | null>(null);
 
-  const canSave = !!draft.date && logHasValidSet(draft);
+  const canSave = !saving && !!draft.date && logHasValidSet(draft);
 
   // Switching variant re-prefills the sets for that variant but keeps the
   // entered date + note (matches the prototype's onLogVariant).
@@ -53,33 +59,49 @@ function LogForm({ exercise, initialVariant }: { exercise: Exercise; initialVari
     if (!canSave) return;
     const sets = parseLogSets(draft);
     if (!sets.length) return;
-    await addHistoryEntry(exercise.id, {
-      id: "e" + Date.now(),
-      date: draft.date,
-      variant: variantKey,
-      sets,
-      note: draft.note,
-    });
-    router.back();
+    setSaving(true);
+    setFailed(false);
+    // Same inputs as the failed attempt: same id. Changed inputs: a new id, so
+    // the 23505 shortcut below can never swallow the change.
+    const key = JSON.stringify([variantKey, draft]);
+    const id = attempt && attempt.draft === key ? attempt.id : "e" + Date.now();
+    setAttempt({ id, draft: key });
+    try {
+      await addHistoryEntry(exercise.id, {
+        id,
+        date: draft.date,
+        variant: variantKey,
+        sets,
+        note: draft.note,
+      });
+      router.back();
+    } catch (e) {
+      // 23505 (unique violation): an earlier attempt with this id did reach
+      // the database, only its answer got lost. The training is saved.
+      if ((e as { code?: string } | null)?.code === "23505") {
+        await refetch();
+        router.back();
+        return;
+      }
+      setSaving(false);
+      setFailed(true);
+    }
   }
 
   return (
-    <Screen>
-      <ScreenHeader backLabel="Abbrechen" title="Training eintragen" subtitle={exercise.name} />
-
-      <div className="flex-1">
-        <SessionFields
-          variants={exercise.variants}
-          variantKey={variantKey}
-          onVariantChange={switchVariant}
-          draft={draft}
-          setDraft={setDraft}
-        />
-      </div>
-
-      <StickyCta onClick={save} disabled={!canSave}>
-        Sichern
-      </StickyCta>
-    </Screen>
+    <SessionScreen
+      title="Training eintragen"
+      exerciseName={exercise.name}
+      variants={exercise.variants}
+      variantKey={variantKey}
+      onVariantChange={switchVariant}
+      draft={draft}
+      setDraft={setDraft}
+      best={bestTopWeight(exercise, variantKey)}
+      canSave={canSave}
+      saving={saving}
+      failed={failed}
+      onSave={save}
+    />
   );
 }
