@@ -102,42 +102,6 @@ export function ChevronRightIcon({ size = 16, className, strokeWidth = 2 }: Icon
   );
 }
 
-export function CloseIcon({ size = 16, className, strokeWidth = 2 }: IconProps) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      className={className}
-    >
-      <line x1="4" y1="4" x2="12" y2="12" />
-      <line x1="12" y1="4" x2="4" y2="12" />
-    </svg>
-  );
-}
-
-export function TrashIcon({ size = 16, className, strokeWidth = 1.7 }: IconProps) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13" />
-    </svg>
-  );
-}
-
 type TabIconProps = { active?: boolean };
 
 export function DumbbellTabIcon({ active }: TabIconProps) {
