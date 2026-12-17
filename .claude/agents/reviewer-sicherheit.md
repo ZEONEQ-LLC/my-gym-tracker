@@ -10,7 +10,7 @@ Review the current branch against `main` (`git diff main...HEAD`) for security d
 
 Check in particular:
 - RLS: every table has policies for select/insert/update/delete with `auth.uid() = user_id`; UPDATE policies have `WITH CHECK`; no `SECURITY DEFINER` functions in `public`; views use `security_invoker`; `app_metadata`, never `user_metadata`, for authorization.
-- `/login` stays public; every other route stays gated by the proxy.
+- `/login` and `/registrieren` stay reachable when signed out; only the paths in `OPEN_PATHS` are public, every other route stays gated by the proxy.
 - Redirects never built from untrusted `Host`/`X-Forwarded-Host`.
 - No secrets, project refs, test credentials or real e-mail addresses in the diff (the repo is public).
 - `CRON_SECRET` and other env values are never logged or returned.
