@@ -3,30 +3,15 @@
 // objects ready for rendering. Accent fills use the CSS variable `--accent` so
 // the active theme applies automatically.
 
-import { fmtBarLabel, fmtDate, fmtDateLong, fmtDay, fmtMon, fmtRel, isoOf, parseD, todayISO, weekStart } from "./date";
-import { Exercise, GymData, HistoryEntry, SetEntry } from "./types";
-
-const ACCENT = "var(--accent, #117a57)";
+import { fmtBarLabel, fmtDate, fmtDateLong, fmtDay, fmtMon, fmtMonLong, fmtRel, isoOf, isoWeek, parseD, todayISO, weekStart } from "./date";
+import { AVATARS, type AvatarKey, isAvatarKey } from "./avatars";
+import { categoryOf, groupOrder } from "./categories";
+import { DEFAULT_VARIANT, Exercise, GymData, HistoryEntry, Profile, SetEntry } from "./types";
 
 // ---------- small helpers ----------
 
 export function topW(sets: SetEntry[]): number {
   return sets.length ? Math.max(...sets.map((s) => Number(s.weight) || 0)) : 0;
-}
-
-export function repsText(sets: SetEntry[]): string {
-  const n = sets.length;
-  const reps = sets.map((s) => s.reps).join("·");
-  return (n === 1 ? "1 Satz" : n + " Sätze") + " · " + reps + " Wdh";
-}
-
-/** Stable category order: the two base groups first, then any custom groups. */
-export function groupOrder(exercises: Exercise[]): string[] {
-  const order = ["Beine & Rumpf", "Oberkörper"];
-  exercises.forEach((d) => {
-    if (d.group && !order.includes(d.group)) order.push(d.group);
-  });
-  return order;
 }
 
 // ---------- archive ----------
@@ -59,7 +44,7 @@ export function vmArchive(data: GymData): ArchivedCardVM[] {
       return {
         id: d.id,
         name: d.name,
-        group: d.group,
+        group: categoryOf(d),
         photo: d.photo || null,
         sub: n === 0 ? "Keine Trainings" : n === 1 ? "1 Training" : n + " Trainings",
       };
@@ -68,24 +53,23 @@ export function vmArchive(data: GymData): ArchivedCardVM[] {
 
 // ---------- exercise list (Übungen) ----------
 
+/** One exercise in the list. The names match the props of gt's ExerciseCard. */
 export type ListCardVM = {
   id: string;
   name: string;
-  /** Every variant (or the exercise, if it has none) was trained today. */
-  doneToday: boolean;
-  /** Some but not all variants were trained today. */
-  partialToday: boolean;
-  /** "1/2"-style counter for a partial day; empty otherwise. */
-  progressText: string;
+  photo: string | null;
+  /** done: every variant (or the exercise, if it has none) was trained today. */
+  state: "open" | "partial" | "done";
+  /** "1/2"-style counter for a partial day. */
+  progress?: string;
   /** Quick-log target: the first variant still open today, if any. */
   logHref: string;
-  photo: string | null;
-  hasVariants: boolean;
-  variantCount: number;
-  hasLast: boolean;
-  lastTop: number;
-  /** Subtitle text already resolved for the current state. */
-  lastLine: string;
+  /** When it was trained last, or what is still open today. */
+  when: string;
+  /** Machine settings, last and best top weight of the variant `logHref` opens. */
+  settings: { name: string; value: string }[];
+  kg?: number;
+  max?: number;
 };
 
 export type ListGroupVM = { name: string; items: ListCardVM[] };
@@ -96,43 +80,48 @@ export function vmGroups(data: GymData, search: string): ListGroupVM[] {
   const res: ListGroupVM[] = [];
   const active = activeExercises(data);
   for (const g of groupOrder(active)) {
-    const items: ListCardVM[] = active
-      .filter((d) => d.group === g && (!q || d.name.toLowerCase().includes(q)))
-      .map((d) => {
-        const hist = (d.history || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
-        const last = hist[0] || null;
-        const p = progressToday(d, today);
-        const doneToday = p.complete;
-        const partialToday = p.done > 0 && !p.complete;
-        const lastTop = last ? topW(last.sets) : 0;
-        const logHref =
-          "/uebung/" + d.id + "/eintragen" + (p.open.length ? "?v=" + encodeURIComponent(p.open[0]) : "");
-        return {
-          id: d.id,
-          name: d.name,
-          doneToday,
-          partialToday,
-          progressText: partialToday ? p.done + "/" + p.total : "",
-          logHref,
-          photo: d.photo || null,
-          hasVariants: !!d.variants,
-          variantCount: d.variants ? d.variants.length : 0,
-          hasLast: !!last,
-          lastTop,
-          lastLine: doneToday
-            ? "Heute erledigt"
-            : partialToday
-              ? "Heute " + p.done + "/" + p.total + " · offen: " + p.open.join(", ")
-              : last
-              ? "Zuletzt " + lastTop + " kg · " + fmtRel(last.date)
-              : d.variants
-                ? d.variants.length + " Varianten"
-                : "Noch nicht trainiert",
-        };
-      });
+    const items = active
+      .filter((d) => categoryOf(d) === g && (!q || d.name.toLowerCase().includes(q)))
+      .map((d) => listCard(d, today));
     if (items.length) res.push({ name: g, items });
   }
   return res;
+}
+
+/** The first exercise as the list shows it (order of groups, then of exercises), or null. */
+export function firstListedId(data: GymData): string | null {
+  return vmGroups(data, "")[0]?.items[0]?.id ?? null;
+}
+
+function listCard(d: Exercise, today: string): ListCardVM {
+  const p = progressToday(d, today);
+  const state = p.complete ? "done" : p.done > 0 ? "partial" : "open";
+  const shown = d.variants?.length ? (p.open[0] ?? d.variants[0]) : DEFAULT_VARIANT;
+  const newest = (d.history || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+  const ofShown = newest.filter((e) => !d.variants?.length || e.variant === shown);
+  const settings = Object.entries(d.settings?.[shown] ?? {})
+    .map(([name, value]) => ({ name, value: String(value ?? "").trim() }))
+    .filter((s) => s.value && s.value !== "—");
+  return {
+    id: d.id,
+    name: d.name,
+    photo: d.photo || null,
+    state,
+    progress: state === "partial" ? p.done + "/" + p.total : undefined,
+    logHref:
+      "/uebung/" + d.id + "/eintragen" + (p.open.length ? "?v=" + encodeURIComponent(p.open[0]) : ""),
+    when:
+      state === "done"
+        ? "Heute erledigt"
+        : state === "partial"
+          ? "Offen: " + p.open.join(", ")
+          : newest[0]
+            ? fmtRel(newest[0].date)
+            : "Noch nicht trainiert",
+    settings,
+    kg: ofShown[0] ? topW(ofShown[0].sets) : undefined,
+    max: ofShown.length ? Math.max(...ofShown.map((e) => topW(e.sets))) : undefined,
+  };
 }
 
 export type DayProgress = {
@@ -164,97 +153,115 @@ export function progressToday(ex: Exercise, day: string = todayISO()): DayProgre
   return { done, total, complete: open.length === 0, open };
 }
 
-/** Done-today flag for a single exercise (derived, never stored). */
-export function isDoneToday(ex: Exercise): boolean {
-  return progressToday(ex).complete;
+// ---------- progress delta (shared by Gerät and Verlauf) ----------
+
+export type DeltaKind = "up" | "down" | "hold" | "new";
+
+/**
+ * Change of the top weight between the first and the last training, in
+ * chronological order. One training is "new"; no change is "hold".
+ */
+export function progressDelta(chron: HistoryEntry[]): { kind: DeltaKind; kg: number } {
+  if (chron.length < 2) return { kind: "new", kg: 0 };
+  const kg = topW(chron[chron.length - 1].sets) - topW(chron[0].sets);
+  return { kind: kg > 0 ? "up" : kg < 0 ? "down" : "hold", kg };
 }
 
-// ---------- exercise detail (Übungsdetail) ----------
+/** Text of gt's DeltaChip, next to its arrow icon: "15 kg", "gehalten", "neu". */
+export function deltaChipText(d: { kind: DeltaKind; kg: number }): string {
+  if (d.kind === "new") return "neu";
+  if (d.kind === "hold") return "gehalten";
+  return fmtNum(Math.abs(d.kg)) + " kg";
+}
 
-export type ParamRowVM = { name: string; display: string; filled: boolean };
-export type HistoryRowVM = {
+/** Decimal point, no trailing zeros: 22.5, 45. */
+function fmtNum(n: number): string {
+  return String(Math.round(n * 100) / 100);
+}
+
+/** Own best top weight in an exercise or one of its variants: the `max` of
+ *  every LoadNumber (list, Gerät, Eintragen), so all screens weigh alike. */
+export function bestTopWeight(ex: Exercise, key: string): number {
+  const hist = (ex.history || []).filter((e) => !ex.variants?.length || e.variant === key);
+  return hist.length ? Math.max(...hist.map((e) => topW(e.sets))) : 0;
+}
+
+/** «heute» or «12. Juni»: which day a training is filed under. */
+export function sessionDayText(iso: string): string {
+  return iso === todayISO() ? "heute" : fmtDate(iso);
+}
+
+// ---------- exercise detail (Gerät) ----------
+
+export type DetailSessionVM = {
   id: string;
-  date: string;
+  day: string;
+  month: string;
+  /** Distance to today, the session's title: "vor 5 Tagen". */
   rel: string;
   note: string;
-  hasNote: boolean;
-  sets: { label: string }[];
+  sets: SetEntry[];
 };
-export type BarVM = { h: number; weight: number; label: string; accent: boolean };
-export type VariantTabVM = { name: string; active: boolean };
 
 export type DetailVM = {
   group: string;
   name: string;
   photo: string | null;
   hasVariants: boolean;
-  variants: VariantTabVM[];
-  paramRows: ParamRowVM[];
-  hasParams: boolean;
+  variants: string[];
+  /** Settings of the shown variant; empty values stay ("" shows as a dash). */
+  settings: { name: string; value: string }[];
+  /** Target, e.g. "3 × 10". */
+  goal: string;
   note: string;
-  hasNote: boolean;
-  history: HistoryRowVM[];
-  hasHistory: boolean;
-  bars: BarVM[];
-  hasBars: boolean;
+  /** Newest training of the shown variant, if any. */
+  last: { rel: string; sets: SetEntry[] } | null;
+  /** Newest first. */
+  history: DetailSessionVM[];
+  /** Top weight of the last six trainings, oldest first. */
+  bars: { label: string; kg: number }[];
+  /** First to last bar. */
+  delta: { kind: DeltaKind; text: string };
+  /** Own best top weight in this exercise or variant (LoadNumber's max). */
   best: number;
-  targetText: string;
 };
 
 export function vmDetail(ex: Exercise, key: string): DetailVM {
-  const settings = (ex.settings && ex.settings[key]) || {};
-  const paramRows: ParamRowVM[] = Object.keys(settings).map((name) => {
-    const v = settings[name];
-    const filled = !!(v !== undefined && v !== null && String(v).trim() && String(v).trim() !== "—");
-    const display = v === undefined || v === null || String(v).trim() === "" ? "—" : String(v);
-    return { name, display, filled };
+  const raw = (ex.settings && ex.settings[key]) || {};
+  const settings = Object.keys(raw).map((name) => {
+    const v = String(raw[name] ?? "").trim();
+    return { name, value: v === "—" ? "" : v };
   });
 
-  const hist = (ex.history || []).filter((e) => (ex.variants ? e.variant === key : true));
-
+  const hist = (ex.history || []).filter((e) => (ex.variants?.length ? e.variant === key : true));
   const newest = hist.slice().sort((a, b) => (a.date < b.date ? 1 : -1));
-  const history: HistoryRowVM[] = newest.map((e) => ({
+  const history: DetailSessionVM[] = newest.map((e) => ({
     id: e.id,
-    date: fmtDate(e.date),
+    day: fmtDay(e.date),
+    month: fmtMonLong(e.date),
     rel: fmtRel(e.date),
-    note: e.note || "",
-    hasNote: !!(e.note && e.note.trim()),
-    sets: e.sets.map((s) => ({ label: s.reps + " × " + s.weight + " kg" })),
+    note: (e.note || "").trim(),
+    sets: e.sets,
   }));
 
-  const chron = hist.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-6);
-  const maxW = Math.max(1, ...chron.map((e) => topW(e.sets)));
-  const bars: BarVM[] = chron.map((e, i) => {
-    const w = topW(e.sets);
-    return {
-      h: Math.round(26 + (w / maxW) * 74),
-      weight: w,
-      label: fmtBarLabel(e.date),
-      accent: i === chron.length - 1,
-    };
-  });
-
-  const best = hist.length ? Math.max(...hist.map((e) => topW(e.sets))) : 0;
-  const variants: VariantTabVM[] = ex.variants
-    ? ex.variants.map((v) => ({ name: v, active: v === key }))
-    : [];
+  const chron = newest.slice(0, 6).reverse();
+  const bars = chron.map((e) => ({ label: fmtBarLabel(e.date), kg: topW(e.sets) }));
+  const d = progressDelta(chron);
 
   return {
-    group: ex.group,
+    group: categoryOf(ex),
     name: ex.name,
     photo: ex.photo || null,
-    hasVariants: !!ex.variants,
-    variants,
-    paramRows,
-    hasParams: paramRows.length > 0,
-    note: ex.note || "",
-    hasNote: !!(ex.note && ex.note.trim()),
+    hasVariants: !!ex.variants?.length,
+    variants: ex.variants ?? [],
+    settings,
+    goal: (ex.targetSets || 3) + " × " + (ex.targetReps || 10),
+    note: (ex.note || "").trim(),
+    last: newest[0] ? { rel: fmtRel(newest[0].date), sets: newest[0].sets } : null,
     history,
-    hasHistory: history.length > 0,
     bars,
-    hasBars: bars.length > 1,
-    best,
-    targetText: (ex.targetSets || 3) + " Sätze × " + (ex.targetReps || 10) + " Wdh",
+    delta: { kind: d.kind, text: deltaChipText(d) },
+    best: hist.length ? Math.max(...hist.map((e) => topW(e.sets))) : 0,
   };
 }
 
@@ -265,14 +272,18 @@ export type EntryVM = {
   /** Variant name, only when the exercise has variants. */
   variant: string | null;
   dateLong: string;
+  /** Day and month for questions about the training, e.g. "12. Juni". */
+  dateShort: string;
   rel: string;
   sets: { n: number; reps: number; weight: number }[];
+  /** Own best top weight in this exercise or variant (LoadNumber's max). */
+  best: number;
   setCount: number;
   topWeight: number;
   /** Σ reps × weight, formatted de-CH (e.g. "3’150"). */
   volumeText: string;
+  /** Trimmed; empty when there is none. */
   note: string;
-  hasNote: boolean;
 };
 
 export function vmEntry(ex: Exercise, entryId: string): EntryVM | null {
@@ -281,181 +292,218 @@ export function vmEntry(ex: Exercise, entryId: string): EntryVM | null {
   const volume = e.sets.reduce((sum, s) => sum + (Number(s.reps) || 0) * (Number(s.weight) || 0), 0);
   return {
     exerciseName: ex.name,
-    variant: ex.variants ? e.variant : null,
+    variant: ex.variants?.length ? e.variant : null,
     dateLong: fmtDateLong(e.date),
+    dateShort: fmtDate(e.date),
     rel: fmtRel(e.date),
     sets: e.sets.map((s, i) => ({ n: i + 1, reps: s.reps, weight: s.weight })),
+    best: Math.max(
+      topW(e.sets),
+      ...(ex.history || []).filter((h) => !ex.variants?.length || h.variant === e.variant).map((h) => topW(h.sets)),
+    ),
     setCount: e.sets.length,
     topWeight: topW(e.sets),
     volumeText: Math.round(volume).toLocaleString("de-CH"),
-    note: e.note || "",
-    hasNote: !!(e.note && e.note.trim()),
+    note: (e.note || "").trim(),
   };
 }
 
-// ---------- recent / all trainings (Verlauf) ----------
+// ---------- Verlauf ----------
 
-export type RecentVM = {
+/** One logged training in «Alle Trainings» (gt's SessionEntry). */
+export type SessionListVM = {
   id: string;
-  exerciseId: string;
-  entryId: string;
-  exercise: string;
+  href: string;
   day: string;
-  mon: string;
-  setText: string;
-  topWeight: number;
+  month: string;
+  /** Exercise name, with the variant: «Ruderzug / Brustpresse, Brustpresse». */
+  title: string;
+  sets: SetEntry[];
+  /** Own best in this exercise or variant, the same `max` as everywhere. */
+  max: number;
+  note: string;
 };
 
-export function vmRecent(data: GymData, limit?: number): RecentVM[] {
-  const all: { exerciseId: string; exercise: string; e: HistoryEntry }[] = [];
-  for (const d of data.exercises)
-    for (const e of d.history || []) all.push({ exerciseId: d.id, exercise: d.name, e });
-  all.sort((a, b) => (a.e.date < b.e.date ? 1 : -1));
-  const sliced = limit == null ? all : all.slice(0, limit);
-  return sliced.map((x, i) => ({
-    id: x.e.id + "_" + i,
-    exerciseId: x.exerciseId,
-    entryId: x.e.id,
-    exercise: x.exercise,
-    day: fmtDay(x.e.date),
-    mon: fmtMon(x.e.date),
-    setText: repsText(x.e.sets),
-    topWeight: topW(x.e.sets),
-  }));
+/** Row key of a training: its variant, or DEFAULT_VARIANT for exercises without variants (and for old entries without a name). */
+function variantKeyOf(ex: Exercise, e: HistoryEntry): string {
+  return ex.variants?.length && e.variant ? e.variant : DEFAULT_VARIANT;
 }
 
-// ---------- progress / consistency (Verlauf) ----------
+/** All trainings, newest first. Archived exercises and variants count too. */
+export function vmSessions(data: GymData): SessionListVM[] {
+  const all: { ex: Exercise; e: HistoryEntry; i: number }[] = [];
+  let i = 0;
+  for (const ex of data.exercises) for (const e of ex.history || []) all.push({ ex, e, i: i++ });
+  all.sort((a, b) => (a.e.date === b.e.date ? b.i - a.i : a.e.date < b.e.date ? 1 : -1));
+  // Own best per exercise or variant, grouped like the progress rows (for normal data the same as bestTopWeight).
+  const best = new Map<string, number>();
+  for (const { ex, e } of all) {
+    const id = ex.id + "\u0000" + variantKeyOf(ex, e);
+    best.set(id, Math.max(best.get(id) ?? 0, topW(e.sets)));
+  }
+  return all.map(({ ex, e }) => {
+    const key = variantKeyOf(ex, e);
+    const id = ex.id + "\u0000" + key;
+    return {
+      id: ex.id + "/" + e.id,
+      href: `/uebung/${encodeURIComponent(ex.id)}/training/${encodeURIComponent(e.id)}`,
+      day: fmtDay(e.date),
+      month: fmtMon(e.date),
+      title: key !== DEFAULT_VARIANT ? `${ex.name}, ${key}` : ex.name,
+      sets: e.sets,
+      max: best.get(id) ?? 0,
+      note: (e.note || "").trim(),
+    };
+  });
+}
 
-export type WeekBarVM = {
-  count: number;
-  h: number;
-  reached: boolean;
-  empty: boolean;
-  label: string;
-  isCurrent: boolean;
-};
-
-export type ProgressExerciseVM = {
+/** One line in «Fortschritt»: an exercise, or one variant of it. */
+export type ProgressRowVM = {
+  key: string;
+  /** The exercise, or for a variant its own name. */
   name: string;
-  best: number;
-  delta: number;
+  /** Top weight of the latest training. */
+  kg: number;
+  /** Own best in this exercise or variant. */
+  max: number;
+  delta: { kind: DeltaKind; text: string };
   sessions: number;
-  sub: string;
-  deltaText: string;
-  deltaKind: "new" | "up" | "down" | "hold";
+  /** Date of the first training. */
+  first: string;
+  gain: number;
 };
+
+/** The one number in the head: the biggest gain, else the training days. Never a loss. */
+export type ProgressHeadVM =
+  | { kind: "gain"; title: string; kg: string; since: string }
+  | { kind: "days"; title: string; count: number; since: string };
 
 export type ProgressVM = {
   hasData: boolean;
-  thisWeek: number;
-  streak: number;
-  total: number;
+  head: ProgressHeadVM | null;
+  rows: ProgressRowVM[];
+  /** Eight weeks, the current one last; `label` is the ISO calendar week. */
+  weeks: { label: string; count: number }[];
+  /** Holes per week column: at least 4, more when a week had more training days. */
+  weekRows: number;
   weekGoal: number;
-  weeks: WeekBarVM[];
-  exercises: ProgressExerciseVM[];
+  /** Training days this week. */
+  thisWeek: number;
+  /** Training days in total. */
+  total: number;
+  /** Weeks in a row with a training, counting back from this week (or last week, while this one is empty). */
+  streak: number;
 };
 
-export function vmProgress(data: GymData): ProgressVM {
-  const exs = data.exercises;
-  const entries: { d: Exercise; e: HistoryEntry }[] = [];
-  exs.forEach((d) => (d.history || []).forEach((e) => entries.push({ d, e })));
-  const noData = entries.length === 0;
+/**
+ * Progress per exercise, and per variant for exercises with variants: comparing
+ * all trainings of «Leg extension» (20 kg) and «Leg curl» (22.5 kg) would show
+ * a gain of 2.5 kg that nobody made.
+ */
+export function progressRows(data: GymData): ProgressRowVM[] {
+  const rows: ProgressRowVM[] = [];
+  for (const ex of data.exercises) {
+    const byKey = new Map<string, HistoryEntry[]>();
+    for (const e of ex.history || []) {
+      const k = variantKeyOf(ex, e);
+      byKey.set(k, [...(byKey.get(k) || []), e]);
+    }
+    for (const [k, list] of byKey) {
+      // Same day: the later entry in history counts as the later training, as in vmSessions.
+      const chron = list
+        .map((e, i) => ({ e, i }))
+        .sort((a, b) => (a.e.date < b.e.date ? -1 : a.e.date > b.e.date ? 1 : a.i - b.i))
+        .map((x) => x.e);
+      const d = progressDelta(chron);
+      rows.push({
+        key: ex.id + "/" + k,
+        name: k !== DEFAULT_VARIANT ? k : ex.name,
+        kg: topW(chron[chron.length - 1].sets),
+        max: Math.max(...chron.map((e) => topW(e.sets))),
+        delta: { kind: d.kind, text: deltaChipText(d) },
+        sessions: chron.length,
+        first: chron[0].date,
+        gain: d.kind === "new" ? 0 : d.kg,
+      });
+    }
+  }
+  return rows.sort((a, b) => b.gain - a.gain || b.sessions - a.sessions);
+}
 
-  const daySet = new Set(entries.map((x) => x.e.date));
-  const total = daySet.size;
+export function vmProgress(data: GymData, today: string = todayISO()): ProgressVM {
+  const dates = data.exercises.flatMap((ex) => (ex.history || []).map((e) => e.date));
+  const days = new Set(dates);
+  const curWeek = weekStart(today);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const curWeek = weekStart(isoOf(today));
-
-  const daysByWeek: Record<string, Set<string>> = {};
-  daySet.forEach((iso) => {
+  const daysByWeek = new Map<string, number>();
+  days.forEach((iso) => {
     const k = isoOf(weekStart(iso));
-    (daysByWeek[k] = daysByWeek[k] || new Set()).add(iso);
+    daysByWeek.set(k, (daysByWeek.get(k) || 0) + 1);
   });
-  const weekCount = (dt: Date) => {
-    const k = isoOf(dt);
-    return daysByWeek[k] ? daysByWeek[k].size : 0;
-  };
-
-  const weekGoal = 2;
-  const thisWeek = weekCount(curWeek);
-
-  const tmp: { dt: Date; c: number; isCur: boolean }[] = [];
-  let maxC = weekGoal;
-  for (let i = 7; i >= 0; i--) {
+  const weekAt = (back: number) => {
     const dt = new Date(curWeek);
-    dt.setDate(dt.getDate() - i * 7);
-    const c = weekCount(dt);
-    maxC = Math.max(maxC, c);
-    tmp.push({ dt, c, isCur: i === 0 });
-  }
-  const weeks: WeekBarVM[] = tmp.map((t) => {
-    const reached = t.c >= weekGoal;
-    return {
-      count: t.c,
-      h: t.c === 0 ? 4 : Math.round(16 + (t.c / maxC) * 84),
-      reached,
-      empty: t.c === 0,
-      label: t.dt.getDate() + "." + (t.dt.getMonth() + 1),
-      isCurrent: t.isCur,
-    };
+    dt.setDate(dt.getDate() - back * 7);
+    return dt;
+  };
+  const countAt = (dt: Date) => daysByWeek.get(isoOf(dt)) || 0;
+
+  const weeks = [7, 6, 5, 4, 3, 2, 1, 0].map((back) => {
+    const dt = weekAt(back);
+    return { label: String(isoWeek(dt)), count: countAt(dt) };
   });
 
-  const activeWeeks = new Set(Object.keys(daysByWeek).filter((k) => daysByWeek[k].size > 0));
+  let back = countAt(weekAt(0)) ? 0 : 1;
   let streak = 0;
-  const probe = new Date(curWeek);
-  if (!activeWeeks.has(isoOf(probe))) probe.setDate(probe.getDate() - 7);
-  while (activeWeeks.has(isoOf(probe))) {
+  while (countAt(weekAt(back))) {
     streak++;
-    probe.setDate(probe.getDate() - 7);
+    back++;
   }
 
-  const progEx: ProgressExerciseVM[] = exs
-    .map((d): ProgressExerciseVM | null => {
-      const hist = (d.history || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
-      if (!hist.length) return null;
-      const firstTop = topW(hist[0].sets);
-      const lastTop = topW(hist[hist.length - 1].sets);
-      const best = Math.max(...hist.map((e) => topW(e.sets)));
-      const delta = lastTop - firstTop;
-      let deltaText: string;
-      let deltaKind: ProgressExerciseVM["deltaKind"];
-      if (hist.length === 1) {
-        deltaText = "Neu";
-        deltaKind = "new";
-      } else if (delta > 0) {
-        deltaText = "↑ +" + delta + " kg";
-        deltaKind = "up";
-      } else if (delta < 0) {
-        deltaText = "↓ " + Math.abs(delta) + " kg";
-        deltaKind = "down";
-      } else {
-        deltaText = "gehalten";
-        deltaKind = "hold";
-      }
-      return {
-        name: d.name,
-        best,
-        delta,
-        sessions: hist.length,
-        sub: hist.length + (hist.length === 1 ? " Training" : " Trainings"),
-        deltaText,
-        deltaKind,
-      };
-    })
-    .filter((x): x is ProgressExerciseVM => x !== null);
-  progEx.sort((a, b) => b.delta - a.delta || b.sessions - a.sessions);
+  const rows = progressRows(data);
+  const best = rows.find((r) => r.delta.kind === "up");
+  const firstDay = dates.length ? dates.reduce((a, b) => (a < b ? a : b)) : null;
+  // «seit dem 7. Mai», with the year once it is not this year's.
+  const since = (iso: string) => "seit dem " + fmtDate(iso) + (iso.slice(0, 4) !== today.slice(0, 4) ? " " + iso.slice(0, 4) : "");
+  const head: ProgressHeadVM | null = best
+    ? { kind: "gain", title: best.name, kg: fmtNum(best.gain), since: since(best.first) }
+    : firstDay
+      ? { kind: "days", title: "Trainingstage", count: days.size, since: since(firstDay) }
+      : null;
 
   return {
-    hasData: !noData,
-    thisWeek,
-    streak,
-    total,
-    weekGoal,
+    hasData: dates.length > 0,
+    head,
+    rows: rows.slice(0, 6),
     weeks,
-    exercises: progEx.slice(0, 6),
+    weekRows: Math.min(7, Math.max(4, ...weeks.map((w) => w.count))),
+    weekGoal: 2,
+    thisWeek: countAt(curWeek),
+    total: days.size,
+    streak,
   };
 }
 
-export { ACCENT };
+// ---------- avatar ----------
+
+export type AvatarVM = { key: AvatarKey | null; label: string | null; spoken: string };
+
+/** The avatar to draw. A null or unknown key (newer catalogue, old build) shows none. */
+export function vmAvatar(profile: Profile): AvatarVM {
+  const a = AVATARS.find((x) => x.key === profile.avatar);
+  return a ? { key: a.key, label: a.label, spoken: `Avatar ${a.label}` } : { key: null, label: null, spoken: "Kein Avatar" };
+}
+
+/** Choices on Profil: «Keiner» first, then the visible catalogue. `value` is the resolved key. */
+export function vmAvatarOptions(profile: Profile): {
+  value: AvatarKey | null;
+  options: { key: AvatarKey | null; label: string; spoken: string }[];
+} {
+  const visible = AVATARS.filter((a) => !("hidden" in a && a.hidden) || a.key === profile.avatar);
+  return {
+    value: isAvatarKey(profile.avatar) ? profile.avatar : null,
+    options: [
+      { key: null, label: "Keiner", spoken: "Kein Avatar" },
+      ...visible.map((a) => ({ key: a.key, label: a.label, spoken: `Avatar ${a.label}` })),
+    ],
+  };
+}

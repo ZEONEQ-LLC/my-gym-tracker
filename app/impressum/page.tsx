@@ -23,7 +23,7 @@ export default function ImpressumPage() {
         </p>
         <p>
           Wie mit deinen Daten umgegangen wird, steht in der{" "}
-          <Link href="/datenschutz" className="font-semibold text-accent">
+          <Link href="/datenschutz" className="gt-textlink">
             Datenschutzerklärung
           </Link>
           .

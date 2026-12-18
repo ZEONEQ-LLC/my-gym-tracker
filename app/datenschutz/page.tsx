@@ -41,7 +41,7 @@ export default function DatenschutzPage() {
           <li>
             <b className="text-ink">Deine Einträge:</b> Übungen, Varianten und ihre Einstellungen, Trainings
             (Datum, Sätze, Wiederholungen, Gewichte, Notizen), Fotos, die du zu einer Übung hinzufügst, und dein
-            Profil (Name, Ziel, Aufwärmen, Farbe).
+            Profil (Name, Ziel, Aufwärmen, Farbe, Avatar aus der Auswahl der App).
           </li>
           <li>
             <b className="text-ink">Technische Daten:</b> Beim Aufruf der App verarbeiten die Dienstleister

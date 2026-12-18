@@ -1,119 +1,117 @@
 "use client";
 
-// Archive / restore / delete for one exercise, with inline confirmation.
-// Delete is offered only while the exercise has no trainings (backlog decision
+// Archive / restore / delete for one exercise. The question comes in a Sheet
+// (design v2: title is the question, buttons are the answers). Delete is
+// offered only while the exercise has no trainings (backlog decision
 // 09.12.2026); everything else is archived so its history keeps counting.
 
 import { useState } from "react";
-import { TrashIcon } from "@/components/ui/icons";
+import { Button } from "@/components/gt/controls";
+import { Notice, Sheet } from "@/components/gt/shell";
 import { useDeleteExercise, useSetExerciseArchived } from "@/lib/data/hooks";
 import { isArchived } from "@/lib/domain/selectors";
 import type { Exercise } from "@/lib/domain/types";
 
 export type ArchiveOutcome = "archived" | "restored" | "deleted";
+type Action = "archive" | "delete";
 
-export function ArchiveActions({
-  exercise,
-  onDone,
-}: {
+const FAILED = "Es hat nicht geklappt. Prüfe die Verbindung und versuche es nochmals.";
+
+export function ArchiveActions({ exercise, onDone, onBeforeDelete }: {
   exercise: Exercise;
   onDone?: (outcome: ArchiveOutcome) => void;
+  /** Called right before deleting, so the screen can keep showing the exercise until it navigates away. */
+  onBeforeDelete?: () => void;
 }) {
   const setArchived = useSetExerciseArchived();
   const deleteExercise = useDeleteExercise();
-  const [confirm, setConfirm] = useState<"archive" | "delete" | null>(null);
+  const [confirm, setConfirm] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Which action failed: its Notice shows where that action was started.
+  const [failed, setFailed] = useState<Action | "restore" | null>(null);
 
   const archived = isArchived(exercise);
   const canDelete = (exercise.history || []).length === 0;
 
-  async function run(action: () => Promise<unknown>, outcome: ArchiveOutcome) {
+  async function run(action: () => Promise<unknown>, outcome: ArchiveOutcome, name: Action | "restore") {
     setBusy(true);
-    setError(null);
+    setFailed(null);
     try {
+      if (outcome === "deleted") onBeforeDelete?.();
       await action();
       setConfirm(null);
       onDone?.(outcome);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Etwas ist schiefgelaufen. Bitte versuche es erneut.");
+    } catch {
+      setFailed(name);
     } finally {
       setBusy(false);
     }
   }
-
-  if (confirm) {
-    const isDelete = confirm === "delete";
-    return (
-      <div className="rounded-[15px] border border-line bg-surface p-4">
-        <div className="fs-15 font-bold text-ink">
-          {isDelete ? "Übung wirklich löschen?" : "Übung archivieren?"}
-        </div>
-        <div className="mt-0.5 fs-13 leading-snug text-ink-2">
-          {isDelete
-            ? "Das lässt sich nicht rückgängig machen."
-            : "Sie verschwindet aus der Übersicht. Ihre Trainings bleiben im Verlauf und in der Statistik, und du kannst sie im Archiv zurückholen."}
-        </div>
-        <div className="mt-3 flex gap-2.5">
-          <button
-            type="button"
-            onClick={() => setConfirm(null)}
-            disabled={busy}
-            className="h-[46px] flex-1 rounded-[13px] bg-fill fs-14 font-bold text-ink"
-          >
-            Abbrechen
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              isDelete
-                ? run(() => deleteExercise(exercise.id), "deleted")
-                : run(() => setArchived(exercise.id, true), "archived")
-            }
-            disabled={busy}
-            className={
-              "h-[46px] flex-1 rounded-[13px] fs-14 font-bold text-white " + (isDelete ? "bg-neg" : "bg-accent")
-            }
-          >
-            {busy ? "Bitte warten …" : isDelete ? "Löschen" : "Archivieren"}
-          </button>
-        </div>
-        {error ? <div className="mt-2 fs-13 text-neg">{error}</div> : null}
-      </div>
-    );
+  function ask(a: Action | null) {
+    setFailed(null);
+    setConfirm(a);
   }
 
+  const isDelete = confirm === "delete";
   return (
-    <div className="flex flex-col gap-2.5">
+    <section className="gt-archive-actions">
       {archived ? (
-        <button
-          type="button"
-          onClick={() => run(() => setArchived(exercise.id, false), "restored")}
-          disabled={busy}
-          className="h-[46px] w-full rounded-[13px] bg-accent-soft fs-14 font-bold text-accent"
-        >
-          {busy ? "Bitte warten …" : "Aus dem Archiv zurückholen"}
-        </button>
+        <Button variant="ghost" icon="archiv" busy={busy && !confirm} onClick={() => run(() => setArchived(exercise.id, false), "restored", "restore")}>
+          Aus dem Archiv zurückholen
+        </Button>
       ) : (
-        <button
-          type="button"
-          onClick={() => setConfirm("archive")}
-          className="h-[46px] w-full rounded-[13px] border border-line fs-14 font-bold text-ink"
-        >
+        <Button variant="ghost" icon="archiv" onClick={() => ask("archive")}>
           Übung archivieren
-        </button>
+        </Button>
       )}
       {canDelete ? (
-        <button
-          type="button"
-          onClick={() => setConfirm("delete")}
-          className="flex h-[46px] w-full items-center justify-center gap-2 rounded-[13px] border fs-14 font-bold text-neg"
-          style={{ borderColor: "#ecd3ce" }}
-        >
-          <TrashIcon size={15} /> Übung löschen
-        </button>
+        <Button variant="ghost" icon="loeschen" onClick={() => ask("delete")}>
+          Übung löschen
+        </Button>
       ) : null}
-      {error ? <div className="fs-13 text-neg">{error}</div> : null}
-    </div>
+      {failed === "restore" ? (
+        <Notice kind="error" title="Nicht zurückgeholt">
+          {FAILED}
+        </Notice>
+      ) : null}
+
+      <Sheet
+        open={!!confirm}
+        title={isDelete ? "Übung wirklich löschen?" : "Übung archivieren?"}
+        onClose={() => (busy ? undefined : ask(null))}
+        actions={
+          <>
+            <Button size="lg" variant="secondary" disabled={busy} onClick={() => ask(null)}>
+              Behalten
+            </Button>
+            <Button
+              size="lg"
+              variant="danger"
+              busy={busy}
+              onClick={() =>
+                isDelete
+                  ? run(() => deleteExercise(exercise.id), "deleted", "delete")
+                  : run(() => setArchived(exercise.id, true), "archived", "archive")
+              }
+            >
+              {isDelete ? "Löschen" : "Archivieren"}
+            </Button>
+          </>
+        }
+      >
+        <div className="gt-sheet-form">
+          <p className="text">
+            {isDelete
+              ? "Das lässt sich nicht rückgängig machen."
+              : "Sie verschwindet aus der Übersicht. Ihre Trainings bleiben im Verlauf und in der Statistik, und du kannst sie im Archiv zurückholen."}
+          </p>
+          {failed && failed === confirm ? (
+            <Notice kind="error" title={isDelete ? "Nicht gelöscht" : "Nicht archiviert"}>
+              {FAILED}
+            </Notice>
+          ) : null}
+        </div>
+      </Sheet>
+    </section>
   );
 }

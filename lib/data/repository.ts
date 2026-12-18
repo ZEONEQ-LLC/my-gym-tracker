@@ -3,6 +3,7 @@
 // factory in ./index.ts is the only place that chooses it. Mutations return the
 // full updated GymData, which the query layer writes straight into its cache.
 
+import type { AvatarKey } from "@/lib/domain/avatars";
 import { Exercise, GymData, HistoryEntry, Profile } from "@/lib/domain/types";
 
 export interface GymRepository {
@@ -34,7 +35,10 @@ export interface GymRepository {
 
   deleteHistoryEntry(userId: string, exerciseId: string, entryId: string): Promise<GymData>;
 
-  updateProfile(userId: string, patch: Partial<Profile>): Promise<GymData>;
+  /** Name, goal, warm-up. The avatar has its own method, so a missing column only breaks choosing one. */
+  updateProfile(userId: string, patch: Partial<Omit<Profile, "avatar">>): Promise<GymData>;
+  /** Set or clear the avatar (null). Throws with a German message. */
+  setProfileAvatar(userId: string, avatar: AvatarKey | null): Promise<GymData>;
 
   /** Bulk replace — used for dev seed and reset. */
   replaceAll(userId: string, data: GymData): Promise<GymData>;

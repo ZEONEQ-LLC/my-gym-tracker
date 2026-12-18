@@ -56,9 +56,15 @@ export function fmtMon(iso: string): string {
     .replace(".", "");
 }
 
+/** Bar label, e.g. "7.5.". */
 export function fmtBarLabel(iso: string): string {
   const d = parseD(iso);
-  return d.getDate() + "." + (d.getMonth() + 1);
+  return d.getDate() + "." + (d.getMonth() + 1) + ".";
+}
+
+/** Full month name, e.g. "Juni". */
+export function fmtMonLong(iso: string): string {
+  return parseD(iso).toLocaleDateString("de-CH", { month: "long" });
 }
 
 /** Monday-based start of the week containing `iso`, at 00:00 local. */
@@ -70,8 +76,11 @@ export function weekStart(iso: string): Date {
   return d;
 }
 
-export function todayMidnight(): Date {
-  const t = new Date();
-  t.setHours(0, 0, 0, 0);
-  return t;
+
+/** ISO 8601 calendar week of a local date: weeks start on Monday, week 1 holds the year's first Thursday (so 31.12. can be week 1 and 1.1. week 53). */
+export function isoWeek(d: Date): number {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  const yearStart = Date.UTC(t.getUTCFullYear(), 0, 1);
+  return Math.ceil(((t.getTime() - yearStart) / 86400000 + 1) / 7);
 }

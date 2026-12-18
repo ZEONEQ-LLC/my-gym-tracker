@@ -1,41 +1,32 @@
 "use client";
 
-import { cn } from "@/lib/cn";
+import { Button } from "@/components/gt/controls";
+import type { IconName } from "@/components/gt/controls";
+import { ActionBar } from "@/components/gt/shell";
 
-/** Sticky bottom primary button with a fade gradient behind it. */
+/** The one main action of a pushed screen, sticky at the bottom. With `busy`
+ *  the button shows a spinner and ignores further taps, so a second tap can't
+ *  save twice; pass the busy wording («Sichert») as children. */
 export function StickyCta({
   children,
   onClick,
   disabled,
+  busy,
+  icon,
   type = "button",
 }: {
   children: React.ReactNode;
   onClick?: () => void;
   disabled?: boolean;
+  busy?: boolean;
+  icon?: IconName;
   type?: "button" | "submit";
 }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[480px]">
-      <div
-        className="pointer-events-none h-10"
-        style={{ background: "linear-gradient(to top, var(--color-app), transparent)" }}
-      />
-      <div
-        className="pointer-events-auto bg-app px-[22px] pt-1"
-        style={{ paddingBottom: "calc(18px + env(safe-area-inset-bottom))" }}
-      >
-        <button
-          type={type}
-          onClick={onClick}
-          disabled={disabled}
-          className={cn(
-            "h-[50px] w-full rounded-[14px] fs-15 font-bold text-white transition-colors",
-            disabled ? "bg-[#cfd2cf] text-white/90" : "bg-accent",
-          )}
-        >
-          {children}
-        </button>
-      </div>
-    </div>
+    <ActionBar>
+      <Button block size="lg" type={type} onClick={onClick} disabled={disabled} busy={busy} icon={icon}>
+        {children}
+      </Button>
+    </ActionBar>
   );
 }

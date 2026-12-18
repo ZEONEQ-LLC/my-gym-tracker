@@ -1,14 +1,35 @@
 "use client";
 
+// Frame of a pushed sub-screen. Header and footer span the full width, the
+// content stays one column (gt-screen--page). The /uebung screens render in the
+// tab shell's detail column (InColumn): below 1080px it covers list and rail,
+// from 1080px it stands next to the list. Elsewhere (Archiv, legal pages) the
+// screen brings its own .gt-app and <main>.
+
 import { useRouter } from "next/navigation";
-import { ChevronLeftIcon } from "./icons";
+import { createContext, useCallback, useContext } from "react";
+import { ScreenHeader as GtScreenHeader } from "@/components/gt/shell";
 import { cn } from "@/lib/cn";
 
-/** Outer wrapper for a pushed sub-screen: phone-width column, sheet entrance. */
-export function Screen({ children, className }: { children: React.ReactNode; className?: string }) {
+/** True inside AppShell's detail column, which already is the container and the main landmark. */
+export const InColumn = createContext(false);
+
+/** Outer wrapper for a pushed sub-screen. */
+export function Screen({
+  children,
+  className,
+  root,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  /** The Gerät screen: next to the list (from 1080px) it needs no back button. */
+  root?: boolean;
+}) {
+  const cls = cn("gt-screen gt-screen--pushed gt-screen--page", root && "gt-screen--root", className);
+  if (useContext(InColumn)) return <div className={cls}>{children}</div>;
   return (
-    <div className={cn("animate-sheet mx-auto flex min-h-dvh max-w-[480px] flex-col", className)}>
-      {children}
+    <div className="gt-app">
+      <main className={cls}>{children}</main>
     </div>
   );
 }
@@ -16,59 +37,44 @@ export function Screen({ children, className }: { children: React.ReactNode; cla
 type ScreenHeaderProps = {
   title?: string;
   subtitle?: string;
-  /** Text for the left action; defaults to a back chevron when omitted. */
+  /** Spoken label of the back button, e.g. «Abbrechen» on forms. */
   backLabel?: string;
   onBack?: () => void;
+  /** One action on the right, usually an IconButton with tone="fill". */
   right?: React.ReactNode;
+  /** Show the title only once the big title below has scrolled away. */
+  reveal?: boolean;
 };
 
-/** Sticky top bar with a back/cancel action, centered title and optional right slot. */
-export function ScreenHeader({ title, subtitle, backLabel, onBack, right }: ScreenHeaderProps) {
-  const router = useRouter();
-  const back = onBack ?? (() => router.back());
-  return (
-    <header
-      className="sticky top-0 z-10 flex items-center gap-2 bg-app/90 px-[22px] backdrop-blur-md"
-      style={{ paddingTop: "calc(8px + env(safe-area-inset-top))", minHeight: 56 }}
-    >
-      <div className="flex min-w-0 flex-1 items-center">
-        <button
-          type="button"
-          onClick={back}
-          className="-ml-1 flex items-center gap-1 py-2 pr-2 fs-15 font-semibold text-ink"
-        >
-          {backLabel ? backLabel : <ChevronLeftIcon />}
-        </button>
-      </div>
-      {title ? (
-        <div className="flex min-w-0 flex-[2] flex-col items-center text-center leading-tight">
-          <span className="truncate fs-15 font-bold text-ink">{title}</span>
-          {subtitle ? <span className="truncate fs-11.5 text-ink-2">{subtitle}</span> : null}
-        </div>
-      ) : (
-        <div className="flex-[2]" />
-      )}
-      <div className="flex flex-1 items-center justify-end">{right}</div>
-    </header>
-  );
+/**
+ * Whether «back» stays in the app. False when the app started on this screen
+ * (home screen app, link from an e-mail, new tab, reload): then the history
+ * has nothing of the app behind it, and in the installed app there is no
+ * browser button either.
+ */
+function cameFromApp(): boolean {
+  // Navigation API (Chromium, newer Safari): is there an entry of this site behind this one?
+  const navigation = (window as Window & { navigation?: { canGoBack?: unknown } }).navigation;
+  if (typeof navigation?.canGoBack === "boolean") return navigation.canGoBack;
+  // Older browsers: reached by client-side navigation if the document was loaded for another
+  // path (document.referrer does not change on client-side navigation).
+  const nav = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+  const loadedHere = !nav || new URL(nav.name).pathname === window.location.pathname;
+  const fromApp = !loadedHere || document.referrer.startsWith(window.location.origin + "/");
+  return fromApp && window.history.length > 1;
 }
 
-/** Scrollable body of a pushed screen, padded so content clears the sticky CTA. */
-export function ScreenBody({
-  children,
-  hasCta = false,
-  className,
-}: {
-  children: React.ReactNode;
-  hasCta?: boolean;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn("no-scrollbar flex-1 px-[22px] pt-2", className)}
-      style={{ paddingBottom: hasCta ? 110 : "calc(24px + env(safe-area-inset-bottom))" }}
-    >
-      {children}
-    </div>
-  );
+/** «Back» to where the user came from; without such a place, to `fallback` (the list). */
+export function useBack(fallback = "/"): () => void {
+  const router = useRouter();
+  return useCallback(() => {
+    if (cameFromApp()) router.back();
+    else router.replace(fallback);
+  }, [router, fallback]);
+}
+
+/** Sticky top bar; «back» returns to where the user came from. */
+export function ScreenHeader({ onBack, right, ...rest }: ScreenHeaderProps) {
+  const back = useBack();
+  return <GtScreenHeader {...rest} onBack={onBack ?? back} action={right} />;
 }

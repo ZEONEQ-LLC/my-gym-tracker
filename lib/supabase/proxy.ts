@@ -3,8 +3,9 @@
 // On every matched request it binds a Supabase server client to the request/
 // response cookies and calls getUser() (refreshes an expired token and writes
 // the new cookies onto the response). It then gates routes:
+//   • no user on /                           → landing page (rewrite to /willkommen)
 //   • no user, not on /login or an open page → redirect to /login
-//   • signed-in user on /login                → redirect to /
+//   • signed-in user on /login, /registrieren → redirect to /
 //   • open pages (/impressum, /datenschutz,
 //     /auth/confirm, /auth/bestaetigen)       → never redirected
 //
@@ -26,10 +27,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL } from "./env";
 
 /** Only for signed-out users; signed-in users are sent to the app. */
-const AUTH_PATHS = ["/login"];
+const AUTH_PATHS = ["/login", "/registrieren"];
 /** Reachable signed in and signed out: legal pages linked from /login, and the
  *  confirmation e-mail flow (/auth/confirm sets the session itself). */
-const OPEN_PATHS = ["/impressum", "/datenschutz", "/auth/confirm", "/auth/bestaetigen"];
+const OPEN_PATHS = ["/willkommen", "/impressum", "/datenschutz", "/auth/confirm", "/auth/bestaetigen"];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -63,6 +64,12 @@ export async function updateSession(request: NextRequest) {
   const isAuthPage = AUTH_PATHS.includes(path);
   const isOpen = OPEN_PATHS.includes(path);
 
+  // Signed-out visitors of "/" get the landing page, without a redirect. The
+  // installed app starts at "/?app" (app/manifest.ts) and goes straight to the
+  // sign-in: whoever opens it from the home screen already has an account.
+  if (!user && path === "/" && !request.nextUrl.searchParams.has("app")) {
+    return rewriteKeepingCookies(request, response, "/willkommen");
+  }
   if (!user && !isAuthPage && !isOpen) {
     return redirectKeepingCookies(request, response, "/login");
   }
@@ -81,4 +88,13 @@ function redirectKeepingCookies(request: NextRequest, from: NextResponse, pathna
   const redirect = NextResponse.redirect(url);
   from.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
   return redirect;
+}
+
+/** Show `pathname` under the requested address, keeping cookies set on `from`. */
+function rewriteKeepingCookies(request: NextRequest, from: NextResponse, pathname: string) {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  const rewrite = NextResponse.rewrite(url, { request });
+  from.cookies.getAll().forEach((cookie) => rewrite.cookies.set(cookie));
+  return rewrite;
 }

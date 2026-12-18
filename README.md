@@ -2,12 +2,12 @@
 
 Mobile Web-App zum Tracken von Gym-Workouts: Übungen mit Maschinen-Einstellungen verwalten, Trainings (Datum, Sätze, Reps, Gewicht) protokollieren und Fortschritt + Konsequenz im Verlauf sehen. Jeder Nutzer hat ein eigenes Konto und sieht nur seine eigenen Daten. UI ist deutsch, optimiert fürs Smartphone.
 
-Umgesetzt aus dem Design-Handoff in `design_handoff_gym_tracker/` (**nur Referenz, nicht Teil der App** — vom Build und Lint ausgeschlossen).
+Das Design liegt in `design_handoff_gym_tracker/` (**nur Referenz, nicht Teil der App** — vom Build und Lint ausgeschlossen): `v2/` ist der aktuelle Stand, `v1/` der ursprüngliche Prototyp mit dem Datenmodell.
 
 ## Stack
 
 - **Next.js 16** (App Router, Turbopack) · **React 19** · **TypeScript 6**
-- **Tailwind CSS v4** (CSS-first Tokens in `app/globals.css`)
+- **Tailwind CSS v4** (CSS-first, Tokens in `app/tokens.css`)
 - **TanStack Query v5** als Datenschicht über einem austauschbaren Repository
 - **Supabase** — Auth (E-Mail + Passwort) und Postgres mit Row-Level-Security
 - **Vercel** — mit dem GitHub-Repo verknüpft (Preview pro PR, Production von `main`)
@@ -65,20 +65,26 @@ Tab-Shell (`Übungen` / `Verlauf` / `Profil`) plus gepushte Sub-Screens:
 
 | Route | Screen |
 |---|---|
-| `/login` | Anmelden / Registrieren (einzige öffentliche Route) |
-| `/` | Übungsliste (nach Kategorie gruppiert, Quick-Log, Done-today) |
-| `/verlauf` | Verlauf: Stats, Wochen-Serie, Konsequenz-Chart, Fortschritt, alle Trainings |
-| `/profil` | Name/Ziel/Aufwärmen, Akzentfarbe, Konto/Abmelden, Dev-Tools (Seed/Reset) |
+| `/willkommen` | Landingpage, abgemeldet auch unter `/` |
+| `/login`, `/registrieren` | Anmelden und Konto erstellen (gleiches Formular) |
+| `/passwort-neu` | Neues Passwort nach dem Link aus der E-Mail |
+| `/auth/bestaetigen` | Knopf, der einen Link aus der E-Mail einlöst (Bestätigung, neues Passwort) |
+| `/impressum`, `/datenschutz` | Rechtliches |
+| `/` | Übungsliste nach Körperregion (7 Kategorien), Quick-Log, heute erledigt, Hinweis zum Homescreen; ab 1080px mit der ersten Übung daneben |
+| `/verlauf` | Verlauf: grösster Zuwachs, Fortschritt pro Übung und Variante, Trainingstage pro Woche, Anzahl Trainings, alle Trainings |
+| `/profil` | Avatar, Name/Ziel/Aufwärmen, Passkeys, App auf dem Homescreen, Abmelden, Konto löschen, Dev-Tools (Seed/Reset) |
+| `/archiv` | Archivierte Übungen mit «Zurückholen» |
 | `/uebung/neu` | Neue Übung anlegen |
-| `/uebung/[id]` | Detail: Einstellungen, Fortschritts-Chart, Verlauf |
-| `/uebung/[id]/eintragen` | Training eintragen (Log) |
-| `/uebung/[id]/einstellungen` | Einstellungen / Zielvorgabe bearbeiten |
+| `/uebung/[id]` | Gerät: Einstellungen ablesen, Varianten, letzte Trainings |
+| `/uebung/[id]/eintragen` | Training eintragen (Sätze, Gewicht am Stapel) |
+| `/uebung/[id]/einstellungen` | Einstellungen, Ziel, Kategorie, Foto, Archivieren |
+| `/uebung/[id]/varianten` | Varianten umbenennen, hinzufügen, entfernen, zur eigenen Übung machen |
 | `/uebung/[id]/training/[entryId]` | Trainingsdetail: Sätze, Kennzahlen, Notiz, Löschen (mit Bestätigung) |
 | `/uebung/[id]/training/[entryId]/bearbeiten` | Ein eingetragenes Training nachträglich ändern (Datum, Variante, Sätze, Notiz) |
 
 Trainings im Verlauf einer Übung und unter „Alle Trainings" (Tab Verlauf) sind antippbar und führen zum Trainingsdetail.
 
-**Schriftgröße:** Alle Schriftgrößen sind als `fs-<px>` notiert (die px-Werte aus dem Design-Handoff) und werden mit dem Faktor `--text-scale` in `app/globals.css` multipliziert (aktuell `1.2`, zugunsten der Lesbarkeit). Ein Wert dort ändert die Schrift in der ganzen App; Abstände und Größen der Elemente bleiben gleich. Die grauen Nebentexte sind gegenüber dem Handoff dunkler (Kontrast ≥ 4:1).
+**Gestaltung:** Farben, Schriften und Abstände stehen als Tokens in `app/tokens.css`, die Komponenten in `components/gt/`. Fünf Farben plus Schwarz und Weiss, helles und dunkles Theme nach Einstellung des Geräts. Die kleinste Schrift ist 14px. Die App läuft auch installiert vom Homescreen (Vollbild, eigene Zurück-Taste, Safe Areas).
 
 ## Datenhaltung
 
@@ -90,7 +96,7 @@ Der gesamte Zustand eines Nutzers (`GymData = { exercises, profile }`) wird übe
 
 ## Auth & Zugriffsschutz
 
-- **`proxy.ts`** (Next 16, früher `middleware.ts`) erneuert bei jedem Request die Session und schützt die Routen: nicht angemeldet → `/login`; angemeldet auf `/login` → `/`.
+- **`proxy.ts`** (Next 16, früher `middleware.ts`) erneuert bei jedem Request die Session und schützt die Routen: nicht angemeldet auf `/` → Landingpage (Rewrite auf `/willkommen`), auf allen anderen Routen → `/login`; angemeldet auf `/login` oder `/registrieren` → `/`. Die installierte App startet auf `/?app` und überspringt die Landingpage.
 - **Row-Level-Security:** Jede Tabelle hat `user_id` → `auth.users`; Policies erlauben select/insert/update/delete nur bei `auth.uid() = user_id`.
 - **Profil-Trigger:** `handle_new_user` legt bei jeder Registrierung automatisch ein Profil an (`security definer`, `search_path = ''`).
 
@@ -103,7 +109,7 @@ Der gesamte Zustand eines Nutzers (`GymData = { exercises, profile }`) wird übe
 
 ## App-Icon
 
-Hantel (wie im „Übungen"-Tab) auf Emerald. Alle Varianten entstehen aus **einer** SVG-Quelle in `scripts/generate-icons.mjs` — Änderungen dort machen und `npm run icons` ausführen, die Dateien nie von Hand bearbeiten:
+Hantel (wie im „Übungen"-Tab) auf Aqua. Alle Varianten entstehen aus **einer** SVG-Quelle in `scripts/generate-icons.mjs` — Änderungen dort machen und `npm run icons` ausführen, die Dateien nie von Hand bearbeiten:
 
 - `app/icon.svg` + `app/favicon.ico` — Browser-Tab (fettere Variante, lesbar bei 16 px)
 - `app/apple-icon.png` — iPhone-Homescreen (randlos, iOS rundet selbst)
@@ -119,13 +125,16 @@ Ein neues Konto startet **leer** (Empty-States sind Teil des Designs). Zum Teste
 
 ```
 app/                  App-Router-Routen (Tab-Shell als (shell)-Group, /login, /uebung/…)
-components/ui/        Primitives (Card, Felder, Charts, Chips, Screen, …)
-components/exercise/  Feature-Komponenten (ExerciseCard, PhotoUpload)
-components/layout/    BottomTabBar, AccentSync
+components/gt/        Design-System (Komponenten und gt.css)
+components/ui/        Rahmen für gepushte Screens (Screen, useBack), Lade- und Fehlerzustand, StickyCta
+components/exercise/  Übungen: Liste, Gerät, SessionFields, Einstellungs- und Kategoriefelder, Foto, Archivieren
+components/auth/      Login-Formular und AuthScreen
+components/layout/    useStandalone und Hinweis zum Homescreen
+components/profile/   Profilfelder, Avatar, Passkeys, Konto löschen, Dev-Tools
+components/legal/     Rahmen und Bausteine für Impressum und Datenschutz
 lib/domain/           Reine Logik: types, selectors (View-Models), drafts, date, migrate, seed
 lib/data/             Repository-Interface, Supabase- + localStorage-Impl, Factory, Query-Provider, Hooks
 lib/supabase/         Browser-/Server-Client, Session-Refresh + Gating, AuthProvider
-lib/theme/            Akzent-Themes
 proxy.ts              Next-16-Proxy (Session + Route-Schutz)
 scripts/              generate-icons.mjs (App-Icons aus einer SVG-Quelle)
 public/icons/         Manifest-Icons (generiert)

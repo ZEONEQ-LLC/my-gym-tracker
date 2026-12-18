@@ -1,58 +1,25 @@
 @import "tailwindcss";
 
+@import "./tokens.css";
+@import "../components/gt/gt.css";
+
 /*
-  Design tokens (README "Design Tokens"). Colors are exposed as Tailwind color
-  utilities via the `--color-*` namespace. The accent is driven by the runtime
-  CSS variables --accent / --accent-soft (set by applyAccent), so `bg-accent`
-  and `text-accent` follow the selected theme.
+  Tailwind-Farben zeigen auf die Design-Tokens aus tokens.css. `inline`, damit
+  bg-surface & Co. dem Theme folgen, auch in einem Bereich mit eigenem data-theme.
 */
-@theme {
-  --color-accent: var(--accent, #117a57);
-  --color-accent-soft: var(--accent-soft, #e4f1ea);
-
-  /* Secondary text greys, darkened from the handoff (#8a8f95 / #9aa0a6 /
-     #a7a399, ~2.5–3:1) to ≥4:1 on the light surfaces for readability. */
-  --color-ink: #1d2024;
-  --color-ink-2: #5f656b;
-  --color-muted: #6f757b;
-  --color-eyebrow: #7d796f;
-  /* Input placeholders keep the light grey so they don't read as values. */
-  --color-placeholder: #9aa0a6;
-
-  --color-surface: #fdfcf9;
-  --color-line: #e8e5dd;
-  --color-app: #f7f6f3;
-
-  --color-fill: #efeee9;
-  --color-fill-2: #f1f0eb;
-  --color-dashed: #cfccc3;
-
-  --color-pos: #117a57;
-  --color-pos-bg: #e4f1ea;
-  --color-neg: #b0473b;
-  --color-neg-bg: #f7e9e6;
-
-  --color-bar-prior: #d7e7df;
-  --color-bar-light: #bfe0d0;
-  --color-bar-empty: #ececea;
-
-  --font-sans: var(--font-hanken), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+@theme inline {
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-stage: var(--stage);
+  --color-app: var(--app);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
 }
 
 :root {
-  --accent: #117a57;
-  --accent-soft: #e4f1ea;
-  /* Global text size multiplier. Every font size is written as `fs-<px>` (the
-     handoff's px value) and rendered at px × --text-scale. Layout sizes stay
-     in px, so only the type grows. Not in @theme: `--text-*` is Tailwind's
-     font-size namespace. */
-  --text-scale: 1.2;
-}
-
-/* `fs-14` → font-size: 14px × --text-scale (decimals work: `fs-12.5`). */
-@utility fs-* {
-  font-size: calc(--value(number) * 1px * var(--text-scale));
+  color-scheme: light dark;
 }
 
 * {
@@ -67,8 +34,10 @@ body {
 }
 
 body {
-  background: var(--color-app);
-  color: var(--color-ink);
+  background: var(--app);
+  color: var(--ink);
+  /* No pull-to-refresh or bounce of the whole page in the installed app. */
+  overscroll-behavior-y: contain;
   font-family: var(--font-sans);
   /* fill the device viewport, including iOS dynamic toolbars */
   min-height: 100dvh;
@@ -82,45 +51,4 @@ button {
 input:focus,
 textarea:focus {
   outline: none;
-}
-
-/* hidden scrollbars (README: "Scroll: hidden scrollbars") */
-.no-scrollbar::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-}
-.no-scrollbar {
-  scrollbar-width: none;
-}
-
-/* entrance animations (README "Animations") */
-@keyframes gtIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes gtSheet {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.animate-in {
-  animation: gtIn 0.22s ease-out both;
-}
-/* Fill mode "backwards", not "both": an animation that keeps filling a
-   transform (even `none`) makes the screen the containing block for
-   position:fixed children, so StickyCta scrolled with the content instead of
-   staying pinned to the viewport bottom. */
-.animate-sheet {
-  animation: gtSheet 0.26s ease-out backwards;
 }

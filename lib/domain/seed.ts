@@ -9,7 +9,7 @@ export function seedExercises(): Exercise[] {
     {
       id: "beinpresse",
       name: "Beinpresse",
-      group: "Beine & Rumpf",
+      group: "Beine & Gesäss",
       photo: null,
       variants: null,
       targetSets: 3,
@@ -25,7 +25,7 @@ export function seedExercises(): Exercise[] {
     {
       id: "legcurl",
       name: "Leg curl / extension",
-      group: "Beine & Rumpf",
+      group: "Beine & Gesäss",
       photo: null,
       variants: ["Leg curl", "Leg extension"],
       targetSets: 3,
@@ -44,7 +44,7 @@ export function seedExercises(): Exercise[] {
     {
       id: "hyper",
       name: "Hyperextension",
-      group: "Beine & Rumpf",
+      group: "Rücken",
       photo: null,
       variants: null,
       targetSets: 3,
@@ -56,7 +56,7 @@ export function seedExercises(): Exercise[] {
     {
       id: "backcurl",
       name: "Back curl / extension",
-      group: "Oberkörper",
+      group: "Rücken",
       photo: null,
       variants: ["Back curl", "Back extension"],
       targetSets: 3,
@@ -73,7 +73,7 @@ export function seedExercises(): Exercise[] {
     {
       id: "ruderzug",
       name: "Ruderzug / Brustpresse",
-      group: "Oberkörper",
+      group: "Rücken",
       photo: null,
       variants: ["Ruderzug", "Brustpresse"],
       targetSets: 3,
@@ -92,7 +92,7 @@ export function seedExercises(): Exercise[] {
     {
       id: "latzug",
       name: "Latzug",
-      group: "Oberkörper",
+      group: "Rücken",
       photo: null,
       variants: null,
       targetSets: 3,
@@ -106,7 +106,7 @@ export function seedExercises(): Exercise[] {
     {
       id: "seilzug",
       name: "Seilzug",
-      group: "Oberkörper",
+      group: "Ganzkörper",
       photo: null,
       variants: null,
       targetSets: 3,
@@ -118,7 +118,7 @@ export function seedExercises(): Exercise[] {
     {
       id: "langhantel",
       name: "Langhantel Rack",
-      group: "Oberkörper",
+      group: "Ganzkörper",
       photo: null,
       variants: null,
       targetSets: 3,
