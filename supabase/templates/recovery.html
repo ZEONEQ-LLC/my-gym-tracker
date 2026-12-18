@@ -1,4 +1,55 @@
-<h2>Neues Passwort</h2>
-<p>Du hast einen Link angefordert, um dein Passwort für Gym Tracker neu zu setzen.</p>
-<p><a href="{{ .SiteURL }}/auth/bestaetigen?token_hash={{ .TokenHash }}&type=recovery">Neues Passwort wählen</a></p>
-<p>Der Link ist eine Stunde gültig. Hast du nichts angefordert, kannst du diese E-Mail ignorieren; dein Passwort bleibt unverändert.</p>
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Neues Passwort</title>
+<!--
+  Gym Tracker, Design v2. Mailprogramme lesen keine CSS-Variablen: die Farben sind die Werte aus
+  app/tokens.css (accent #f55300, stage #85ced1, app #f0f2f2, surface #ffffff, ink #000000,
+  ink-2 #676d6d; dunkel: app #000000, surface #1e2121, ink #ffffff, ink-2 #f0f2f2).
+  Orange ist nie Textfarbe, Text auf Orange ist schwarz. Ändern hier und in der zweiten Vorlage.
+-->
+<style>
+  body { margin: 0; padding: 0; }
+  a.gt-btn:hover { box-shadow: inset 0 0 0 2px #000000; }
+  @media (prefers-color-scheme: dark) {
+    .gt-bg { background: #000000 !important; }
+    .gt-card { background: #1e2121 !important; }
+    .gt-ink { color: #ffffff !important; }
+    .gt-ink2 { color: #f0f2f2 !important; }
+      }
+  @media (max-width: 480px) { .gt-pad { padding-left: 24px !important; padding-right: 24px !important; } }
+</style>
+</head>
+<body class="gt-bg" style="margin:0;padding:0;background:#f0f2f2;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:#f0f2f2;">Hier wählst du ein neues Passwort.&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</div>
+<table role="presentation" class="gt-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f0f2f2;">
+<tr><td align="center" style="padding:24px 12px;">
+  <!--[if mso]><table role="presentation" width="520" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-radius:8px;overflow:hidden;">
+    <tr><td class="gt-pad" style="background:#85ced1;padding:20px 32px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="padding-right:12px;"><img src="{{ .SiteURL }}/icons/icon-192.png" width="40" height="40" alt="" style="display:block;border:0;border-radius:8px;"></td>
+        <td style="font-family:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:20px;font-weight:800;line-height:1;color:#000000;">Gym Tracker</td>
+      </tr></table>
+    </td></tr>
+    <tr><td class="gt-card gt-pad" style="background:#ffffff;padding:32px 32px 28px;font-family:'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;">
+      <h1 class="gt-ink" style="margin:0 0 12px;font-size:28px;line-height:1.15;font-weight:800;color:#000000;">Neues Passwort</h1>
+      <p class="gt-ink" style="margin:0 0 28px;font-size:17px;line-height:1.5;color:#000000;">Du hast einen Link angefordert, um dein Passwort für Gym Tracker neu zu setzen.</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td bgcolor="#f55300" style="border-radius:999px;background:#f55300;">
+          <a class="gt-btn" href="{{ .SiteURL }}/auth/bestaetigen?token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block;border-style:solid;border-color:#f55300;border-width:16px 32px;background:#f55300;font-size:18px;line-height:24px;font-weight:700;color:#000000;text-decoration:none;border-radius:999px;">Neues Passwort wählen</a>
+        </td>
+      </tr></table>
+      <p class="gt-ink2" style="margin:28px 0 0;font-size:15px;line-height:1.5;color:#676d6d;">Der Link ist eine Stunde gültig. Hast du nichts angefordert, kannst du diese E-Mail ignorieren; dein Passwort bleibt unverändert.</p>
+      <p class="gt-ink2" style="margin:24px 0 0;padding-top:20px;border-top:1px solid #676d6d;font-size:14px;line-height:1.5;color:#676d6d;">Geht der Knopf nicht? Kopiere diese Adresse in den Browser:<br><a class="gt-ink" href="{{ .SiteURL }}/auth/bestaetigen?token_hash={{ .TokenHash }}&type=recovery" style="color:#000000;text-decoration:underline;word-break:break-all;">{{ .SiteURL }}/auth/bestaetigen?token_hash={{ .TokenHash }}&type=recovery</a></p>
+    </td></tr>
+  </table>
+  <!--[if mso]></td></tr></table><![endif]-->
+</td></tr>
+</table>
+</body>
+</html>
