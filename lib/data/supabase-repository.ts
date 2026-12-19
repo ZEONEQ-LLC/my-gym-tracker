@@ -16,6 +16,16 @@ import { DEFAULT_VARIANT, emptyProfile, Exercise, GymData, HistoryEntry, Profile
 import { createClient } from "@/lib/supabase/client";
 import { GymRepository } from "./repository";
 
+type Settings = Exercise["settings"];
+
+// jsonb sorts object keys (by length, then bytes), so the order of the
+// properties is stored next to them: { "": { [variant]: [names in order] } }.
+// "" can never be a variant name, rows without it still load, and an older
+// build just keeps it (it spreads the settings and never shows unknown keys).
+// Limit: JS objects put whole-number names («1») first, whatever the order says.
+const ORDER_KEY = "";
+type SettingsColumn = Record<string, unknown>;
+
 type ExerciseRow = {
   user_id: string;
   id: string;
@@ -25,7 +35,7 @@ type ExerciseRow = {
   variants: string[] | null;
   target_sets: number;
   target_reps: number;
-  settings: Record<string, Record<string, string>> | null;
+  settings: SettingsColumn | null;
   note: string | null;
   archived_at?: string | null;
   created_at?: string;
@@ -61,6 +71,25 @@ function rowToHistory(r: HistoryRow): HistoryEntry {
   };
 }
 
+function columnToSettings(column: SettingsColumn | null): Settings {
+  const { [ORDER_KEY]: order, ...settings } = (column ?? {}) as Settings & { [ORDER_KEY]?: unknown };
+  if (!order || typeof order !== "object") return settings;
+  return Object.fromEntries(
+    Object.entries(settings).map(([variant, params]) => {
+      const names = (order as Record<string, unknown>)[variant];
+      if (!Array.isArray(names) || !params) return [variant, params];
+      // Names the order doesn't know (saved by an older build) follow at the end.
+      const sorted = [...names.filter((n) => Object.hasOwn(params, n)), ...Object.keys(params)];
+      return [variant, Object.fromEntries(sorted.map((n) => [n, params[n]]))];
+    }),
+  );
+}
+
+function settingsToColumn(settings: Settings): SettingsColumn {
+  const order = Object.fromEntries(Object.entries(settings).map(([variant, params]) => [variant, Object.keys(params ?? {})]));
+  return { ...settings, [ORDER_KEY]: order };
+}
+
 function rowToExercise(r: ExerciseRow, history: HistoryEntry[]): Exercise {
   return {
     id: r.id,
@@ -70,7 +99,7 @@ function rowToExercise(r: ExerciseRow, history: HistoryEntry[]): Exercise {
     variants: r.variants && r.variants.length ? r.variants : null,
     targetSets: r.target_sets,
     targetReps: r.target_reps,
-    settings: r.settings ?? {},
+    settings: columnToSettings(r.settings),
     note: r.note ?? "",
     archivedAt: r.archived_at ?? null,
     history,
@@ -89,7 +118,7 @@ function exerciseToRow(userId: string, ex: Exercise): ExerciseRow {
     variants: ex.variants,
     target_sets: ex.targetSets,
     target_reps: ex.targetReps,
-    settings: ex.settings,
+    settings: settingsToColumn(ex.settings),
     note: ex.note,
   };
 }
