@@ -95,7 +95,9 @@ export function ActionBar({ children }: { children: React.ReactNode }) {
 /** true: Sheets bleiben an Ort, zum Beispiel im Telefonrahmen der Landingpage. Sonst liegen sie am body. */
 export const SheetInline = React.createContext(false);
 
-/** Sheet von unten; ab 720px ein Dialog in der Mitte. Escape und Tippen auf den Grund schliessen. */
+type CloseWatcherLike = { onclose: (() => void) | null; destroy(): void };
+
+/** Sheet von unten; ab 720px ein Dialog in der Mitte. Escape, Tippen auf den Grund und Android-Zurück schliessen. */
 export function Sheet({ open, title, aside, onClose, children, actions, initialFocus = "panel" }: {
   open: boolean; title: string;
   /** "field": der Fokus geht beim Öffnen ins erste Eingabefeld (Sheets zum Benennen), sonst auf das Panel. */
@@ -114,8 +116,18 @@ export function Sheet({ open, title, aside, onClose, children, actions, initialF
     const before = document.activeElement as HTMLElement | null;
     const field = focusTarget.current === "field" ? ref.current?.querySelector<HTMLElement>("input:not([type=hidden]),textarea") : null;
     (field ?? ref.current)?.focus({ preventScroll: true });
+    // Where the browser has it (Chrome), CloseWatcher answers Android's back button and Escape, without a history
+    // entry that would compete with the router. It fires once, so a Sheet that stays open (busy) gets a new one.
+    let watcher: CloseWatcherLike | null = null;
+    const watch = () => {
+      const Watcher = (window as { CloseWatcher?: new () => CloseWatcherLike }).CloseWatcher;
+      if (!Watcher || inline) return; // the landing page's phone must not catch the page's back button
+      watcher = new Watcher();
+      watcher.onclose = () => { watch(); close.current(); };
+    };
+    watch();
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close.current();
+      if (e.key === "Escape" && !watcher) close.current();
       if (e.key !== "Tab" || !ref.current) return;
       const f = Array.from(ref.current.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]),input,textarea,a[href],[tabindex="0"]'));
       if (!f.length) return;
@@ -124,8 +136,8 @@ export function Sheet({ open, title, aside, onClose, children, actions, initialF
       else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("keydown", key); before?.focus?.({ preventScroll: true }); };
-  }, [close, focusTarget, open]);
+    return () => { watcher?.destroy(); document.removeEventListener("keydown", key); before?.focus?.({ preventScroll: true }); };
+  }, [close, focusTarget, inline, open]);
   if (!open) return null;
   const sheet = (
     <div className="gt-sheet" onClick={(e) => e.target === e.currentTarget && onClose()}>
