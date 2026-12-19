@@ -22,6 +22,7 @@ type Settings = Exercise["settings"];
 // properties is stored next to them: { "": { [variant]: [names in order] } }.
 // "" can never be a variant name, rows without it still load, and an older
 // build just keeps it (it spreads the settings and never shows unknown keys).
+// Limit: JS objects put whole-number names («1») first, whatever the order says.
 const ORDER_KEY = "";
 type SettingsColumn = Record<string, unknown>;
 
