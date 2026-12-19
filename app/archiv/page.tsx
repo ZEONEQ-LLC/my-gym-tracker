@@ -36,12 +36,6 @@ export default function ArchivePage() {
       requestAnimationFrame(() => screen.current?.querySelector<HTMLElement>(".gt-notice .gt-link")?.focus());
     } catch {
       setOutcome({ kind: "failed", id, name });
-      // While busy the button was disabled, which drops its focus: give it back.
-      requestAnimationFrame(() =>
-        Array.from(screen.current?.querySelectorAll<HTMLElement>("button[aria-label]") ?? [])
-          .find((el) => el.getAttribute("aria-label") === `Zurückholen: ${name}`)
-          ?.focus(),
-      );
     } finally {
       setBusyId(null);
     }

@@ -31,10 +31,10 @@ a:is(.gt-btn, .gt-iconbtn, .gt-tab, .gt-ex__open, .gt-ex__log, .gt-session) { te
 .gt-btn--secondary { background: var(--fill); color: var(--ink); }
 .gt-btn--ghost { background: none; color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); }
 .gt-btn--danger { background: var(--ink); color: var(--app); }
-@media (hover: hover) { .gt-btn:not(:disabled):hover { box-shadow: inset 0 0 0 2px var(--ink); } .gt-btn--danger:not(:disabled):hover { box-shadow: 0 0 0 2px var(--line); } }
-.gt-btn:active:not(:disabled) { transform: scale(.96); }
-.gt-btn:disabled { cursor: not-allowed; }
-.gt-btn:disabled:not([aria-busy]) { background: var(--fill); color: var(--ink-2); }
+@media (hover: hover) { .gt-btn:not(:disabled, [aria-disabled]):hover { box-shadow: inset 0 0 0 2px var(--ink); } .gt-btn--danger:not(:disabled, [aria-disabled]):hover { box-shadow: 0 0 0 2px var(--line); } }
+.gt-btn:active:not(:disabled, [aria-disabled]) { transform: scale(.96); }
+.gt-btn:is(:disabled, [aria-disabled]) { cursor: not-allowed; }
+.gt-btn:disabled { background: var(--fill); color: var(--ink-2); }
 .gt-btn__spin { width: 18px; height: 18px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: gt-spin .7s linear infinite; }
 @keyframes gt-spin { to { transform: rotate(1turn); } }
 .gt-iconbtn { width: var(--touch-min); height: var(--touch-min); flex: none; display: grid; place-items: center; border: 0; border-radius: var(--radius-grip); background: none; color: var(--ink-2); cursor: pointer; transition: transform var(--dur-press); }

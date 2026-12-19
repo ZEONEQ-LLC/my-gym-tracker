@@ -58,8 +58,14 @@ export function Button({ children, variant = "primary", size = "md", icon, block
     </>
   );
   if (href) return <Anchor className={cls} href={href}>{inner}</Anchor>;
+  // Busy is aria-disabled, not disabled: a disabled button drops its focus to <body>.
+  // Cancelling the click also stops a form submit, by tap or by Enter in a field.
+  const locked = busy && !disabled;
   return (
-    <button type="button" {...rest} className={cls} disabled={disabled || busy} aria-busy={busy || undefined}>
+    <button
+      type="button" {...rest} className={cls} disabled={disabled} aria-busy={busy || undefined} aria-disabled={locked || undefined}
+      onClick={locked ? (e) => e.preventDefault() : rest.onClick}
+    >
       {inner}
     </button>
   );
