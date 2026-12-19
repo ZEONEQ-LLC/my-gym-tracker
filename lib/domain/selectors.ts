@@ -96,7 +96,7 @@ export function firstListedId(data: GymData): string | null {
 function listCard(d: Exercise, today: string): ListCardVM {
   const p = progressToday(d, today);
   const state = p.complete ? "done" : p.done > 0 ? "partial" : "open";
-  const shown = d.variants?.length ? (p.open[0] ?? d.variants[0]) : DEFAULT_VARIANT;
+  const shown = shownVariant(d, today);
   const newest = (d.history || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
   const ofShown = newest.filter((e) => !d.variants?.length || e.variant === shown);
   const settings = Object.entries(d.settings?.[shown] ?? {})
@@ -122,6 +122,15 @@ function listCard(d: Exercise, today: string): ListCardVM {
     kg: ofShown[0] ? topW(ofShown[0].sets) : undefined,
     max: ofShown.length ? Math.max(...ofShown.map((e) => topW(e.sets))) : undefined,
   };
+}
+
+/**
+ * The variant the list card and the machine screen start with: the first one
+ * still open today, the first of all once every one is done. Without variants
+ * the default key.
+ */
+export function shownVariant(ex: Exercise, day: string = todayISO()): string {
+  return ex.variants?.length ? (progressToday(ex, day).open[0] ?? ex.variants[0]) : DEFAULT_VARIANT;
 }
 
 export type DayProgress = {

@@ -17,7 +17,7 @@ import { CenteredNote, LoadError } from "@/components/ui/states";
 import { StickyCta } from "@/components/ui/sticky-cta";
 import { useGymData, useSetExerciseArchived, useUpsertExercise } from "@/lib/data/hooks";
 import { keyFor } from "@/lib/domain/drafts";
-import { isArchived, vmDetail } from "@/lib/domain/selectors";
+import { isArchived, shownVariant, vmDetail } from "@/lib/domain/selectors";
 import { downscaleImage } from "@/lib/photo";
 
 export function ExerciseDetail({ id }: { id: string }) {
@@ -35,7 +35,7 @@ export function ExerciseDetail({ id }: { id: string }) {
   const exercise = data?.exercises.find((e) => e.id === id);
   const [variant, setVariant] = useState<string | null>(null);
 
-  const activeVariant = exercise?.variants?.length ? variant ?? exercise.variants[0] : null;
+  const activeVariant = exercise?.variants?.length ? variant ?? shownVariant(exercise) : null;
   const key = exercise ? keyFor(exercise, activeVariant) : "default";
   const vm = useMemo(() => (exercise ? vmDetail(exercise, key) : null), [exercise, key]);
 
