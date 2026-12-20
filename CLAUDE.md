@@ -165,3 +165,9 @@ Main session: Opus, medium effort. Use xhigh or max only after two failed attemp
 - **TypeScript stays on 6.x:** `typescript-eslint` (peer `<6.1.0`) crashes on TS 7, even though `next build` and `tsc` work with it.
 - **ESLint stays on 9.x:** `eslint-config-next`'s bundled `eslint-plugin-react`, `-import` and `-jsx-a11y` only declare support up to ESLint 9.
 - **`npm audit`:** clean, dev dependencies included (16.12.2026, after `npm audit fix` without `--force`). Don't force fixes with `overrides`.
+
+## Lizenzierung
+- Pläne, Preise, Rechnungen und Sperren führt der zentrale Lizenzdienst der ZEONEQ. In diesem Projekt nichts davon neu bauen.
+- Code fragt nie nach einem Plan oder Paket («ist das Team?»), nur nach Modus, Modul oder Menge.
+- Feature Flags für die schrittweise Einführung bleiben hier und haben mit der Lizenz nichts zu tun.
+- Notfalldaten, Datenexport sowie Auskunft und Löschung werden nie gesperrt.
