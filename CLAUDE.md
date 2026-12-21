@@ -142,6 +142,16 @@ At the end of a work block, give one short report: what was built, what is open,
 
 Main session: Opus, medium effort. Use xhigh or max only after two failed attempts. Never use Fable without the owner's approval.
 
+## Skills
+
+- Before starting a task, check the available skills and use the most specific one that fits. Don't ask Ali to name it when the task is clear.
+- If several skills apply, combine them into one coherent result, not separate partial outputs.
+- If no skill fits, just do the task. Don't force one.
+- Project rules (this repo's CLAUDE.md and project skills) take precedence over generic skills.
+- If a skill that isn't installed would clearly help, name it and its source and ask before installing. Only from trusted sources (Anthropic's official marketplace or our own GitHub repos). Never install a skill or run its scripts without approval.
+- When a workflow repeats across sessions, suggest turning it into a skill.
+- State in one line which skill(s) you used.
+
 ## Hard limits
 
 - **Merging (owner's decision, 10.12.2026): Claude Code merges its own PRs**, with `gh pr merge <n> --squash`. A merge deploys Production at once, and `main` has no ruleset that enforces checks yet, so these rules are the gate:
